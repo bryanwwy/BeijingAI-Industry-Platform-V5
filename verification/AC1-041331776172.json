@@ -1,0 +1,354 @@
+{
+  "round": 1,
+  "gate": 81,
+  "source": "26843be31debd43ed2f189df86554e29a99af0e2bff7ede2b772484a89a48111",
+  "time": "2026-12-22T04:13:27.858226",
+  "checks": [
+    {
+      "module": "公开披露",
+      "case": 1,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 18.89,
+      "budget": 250.0,
+      "score": 98.87
+    },
+    {
+      "module": "增量治理",
+      "case": 1,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 26.471,
+      "budget": 250.0,
+      "score": 98.41
+    },
+    {
+      "module": "分类标签",
+      "case": 1,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 38.063,
+      "budget": 250.0,
+      "score": 97.72
+    },
+    {
+      "module": "分布集聚",
+      "case": 1,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 27.107,
+      "budget": 250.0,
+      "score": 98.37
+    },
+    {
+      "module": "薄弱环节",
+      "case": 1,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 35.559,
+      "budget": 250.0,
+      "score": 97.87
+    },
+    {
+      "module": "重点对比",
+      "case": 1,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 12.707,
+      "budget": 250.0,
+      "score": 99.24
+    },
+    {
+      "module": "政策情景",
+      "case": 1,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 20.093,
+      "budget": 250.0,
+      "score": 98.79
+    },
+    {
+      "module": "供应网络",
+      "case": 1,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 21.612,
+      "budget": 250.0,
+      "score": 98.7
+    },
+    {
+      "module": "同步与导出",
+      "case": 1,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 65.395,
+      "budget": 1800.0,
+      "score": 99.46
+    },
+    {
+      "module": "公开披露",
+      "case": 2,
+      "scope": [
+        true,
+        null,
+        null
+      ],
+      "ms": 20.573,
+      "budget": 241.2,
+      "score": 98.72
+    },
+    {
+      "module": "增量治理",
+      "case": 2,
+      "scope": [
+        true,
+        null,
+        null
+      ],
+      "ms": 34.241,
+      "budget": 241.2,
+      "score": 97.87
+    },
+    {
+      "module": "分类标签",
+      "case": 2,
+      "scope": [
+        true,
+        null,
+        null
+      ],
+      "ms": 41.703,
+      "budget": 241.2,
+      "score": 97.41
+    },
+    {
+      "module": "分布集聚",
+      "case": 2,
+      "scope": [
+        true,
+        null,
+        null
+      ],
+      "ms": 29.693,
+      "budget": 241.2,
+      "score": 98.15
+    },
+    {
+      "module": "薄弱环节",
+      "case": 2,
+      "scope": [
+        true,
+        null,
+        null
+      ],
+      "ms": 51.85,
+      "budget": 241.2,
+      "score": 96.78
+    },
+    {
+      "module": "重点对比",
+      "case": 2,
+      "scope": [
+        true,
+        null,
+        null
+      ],
+      "ms": 13.455,
+      "budget": 241.2,
+      "score": 99.16
+    },
+    {
+      "module": "政策情景",
+      "case": 2,
+      "scope": [
+        true,
+        null,
+        null
+      ],
+      "ms": 80.07,
+      "budget": 241.2,
+      "score": 95.02
+    },
+    {
+      "module": "供应网络",
+      "case": 2,
+      "scope": [
+        true,
+        null,
+        null
+      ],
+      "ms": 23.227,
+      "budget": 241.2,
+      "score": 98.56
+    },
+    {
+      "module": "同步与导出",
+      "case": 2,
+      "scope": [
+        true,
+        null,
+        null
+      ],
+      "ms": 77.783,
+      "budget": 1737.0,
+      "score": 99.33
+    },
+    {
+      "module": "公开披露",
+      "case": 3,
+      "scope": [
+        false,
+        "海淀区",
+        null
+      ],
+      "ms": 32.275,
+      "budget": 232.5,
+      "score": 97.92
+    },
+    {
+      "module": "增量治理",
+      "case": 3,
+      "scope": [
+        false,
+        "海淀区",
+        null
+      ],
+      "ms": 28.99,
+      "budget": 232.5,
+      "score": 98.13
+    },
+    {
+      "module": "分类标签",
+      "case": 3,
+      "scope": [
+        false,
+        "海淀区",
+        null
+      ],
+      "ms": 68.463,
+      "budget": 232.5,
+      "score": 95.58
+    },
+    {
+      "module": "分布集聚",
+      "case": 3,
+      "scope": [
+        false,
+        "海淀区",
+        null
+      ],
+      "ms": 23.025,
+      "budget": 232.5,
+      "score": 98.51
+    },
+    {
+      "module": "薄弱环节",
+      "case": 3,
+      "scope": [
+        false,
+        "海淀区",
+        null
+      ],
+      "ms": 53.419,
+      "budget": 232.5,
+      "score": 96.55
+    },
+    {
+      "module": "重点对比",
+      "case": 3,
+      "scope": [
+        false,
+        "海淀区",
+        null
+      ],
+      "ms": 15.684,
+      "budget": 232.5,
+      "score": 98.99
+    },
+    {
+      "module": "政策情景",
+      "case": 3,
+      "scope": [
+        false,
+        "海淀区",
+        null
+      ],
+      "ms": 29.486,
+      "budget": 232.5,
+      "score": 98.1
+    },
+    {
+      "module": "供应网络",
+      "case": 3,
+      "scope": [
+        false,
+        "海淀区",
+        null
+      ],
+      "ms": 21.674,
+      "budget": 232.5,
+      "score": 98.6
+    },
+    {
+      "module": "同步与导出",
+      "case": 3,
+      "scope": [
+        false,
+        "海淀区",
+        null
+      ],
+      "ms": 821.283,
+      "budget": 1674.0,
+      "score": 92.64
+    }
+  ],
+  "cross": {
+    "cohorts": [
+      125
+    ],
+    "max_abs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "views_ms": [
+    215.38,
+    170.56,
+    99.54,
+    98.44,
+    114.79,
+    99.27
+  ],
+  "flow_budget_ms": 350,
+  "score": 97.03,
+  "pass": true
+}

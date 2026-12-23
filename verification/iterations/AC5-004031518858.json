@@ -1,0 +1,118 @@
+{
+  "round": 5,
+  "gate": 93,
+  "source": "fc135f80f0726d7c582c6f458c098d61650f411c192cfb57cf1e54dedeb150cd",
+  "time": "2026-12-22T00:40:31.273299",
+  "checks": [
+    {
+      "module": "公开披露",
+      "case": 13,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 23.106,
+      "budget": 145.0,
+      "score": 97.61
+    },
+    {
+      "module": "增量治理",
+      "case": 13,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 28.852,
+      "budget": 145.0,
+      "score": 97.02
+    },
+    {
+      "module": "分类标签",
+      "case": 13,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 40.353,
+      "budget": 145.0,
+      "score": 95.83
+    },
+    {
+      "module": "分布集聚",
+      "case": 13,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 19.18,
+      "budget": 145.0,
+      "score": 98.02
+    },
+    {
+      "module": "薄弱环节",
+      "case": 13,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 41.16,
+      "budget": 145.0,
+      "score": 95.74
+    },
+    {
+      "module": "重点对比",
+      "case": 13,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 9.548,
+      "budget": 145.0,
+      "score": 99.01
+    },
+    {
+      "module": "政策情景",
+      "case": 13,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 15.422,
+      "budget": 145.0,
+      "score": 98.4
+    },
+    {
+      "module": "供应网络",
+      "case": 13,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 26.545,
+      "budget": 145.0,
+      "score": 97.25
+    },
+    {
+      "module": "同步与导出",
+      "case": 13,
+      "scope": [
+        false,
+        null,
+        null
+      ],
+      "ms": 39.71,
+      "budget": 1044.0,
+      "score": 0
+    }
+  ],
+  "error": "Traceback (most recent call last):\n  File \"<project>/scripts/accept.py\", line 119, in run\n    require(ok and score>=gate and ms<budget,str(rec.errors+rec.failures) or f\"{name} {ms} ms\")\n  File \"<project>/scripts/accept.py\", line 21, in require\n    if not ok:raise AssertionError(msg)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [(<test_acceptance.AC testMethod=test_09_同步与导出>, 'Traceback (most recent call last):\\n  File \"<project>/tests/test_acceptance.py\", line 216, in test_09_同步与导出\\n    d=snapshot(self.path)\\n      ^^^^^^^^^^^^^^^^^^^\\n  File \"<project>/scripts/build_standalone_html.py\", line 28, in snapshot\\n    raise ValueError(\"离线快照字段含不支持的标记字符，请先复核 \"+key)\\nValueError: 离线快照字段含不支持的标记字符，请先复核 chainMappings\\n')]\n",
+  "score": 0
+}

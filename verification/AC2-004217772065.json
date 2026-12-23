@@ -1,0 +1,355 @@
+{
+  "round": 2,
+  "gate": 84,
+  "source": "9b57ca4ff6278be6e775b87780a1be18b6e9ae53c842a59c68889554533121e5",
+  "time": "2026-12-22T00:42:16.089731",
+  "checks": [
+    {
+      "module": "公开披露",
+      "case": 4,
+      "scope": [
+        false,
+        null,
+        "关键技术层"
+      ],
+      "ms": 61.872,
+      "budget": 223.8,
+      "score": 95.85
+    },
+    {
+      "module": "增量治理",
+      "case": 4,
+      "scope": [
+        false,
+        null,
+        "关键技术层"
+      ],
+      "ms": 19.28,
+      "budget": 223.8,
+      "score": 98.71
+    },
+    {
+      "module": "分类标签",
+      "case": 4,
+      "scope": [
+        false,
+        null,
+        "关键技术层"
+      ],
+      "ms": 36.991,
+      "budget": 223.8,
+      "score": 97.52
+    },
+    {
+      "module": "分布集聚",
+      "case": 4,
+      "scope": [
+        false,
+        null,
+        "关键技术层"
+      ],
+      "ms": 9.854,
+      "budget": 223.8,
+      "score": 99.34
+    },
+    {
+      "module": "薄弱环节",
+      "case": 4,
+      "scope": [
+        false,
+        null,
+        "关键技术层"
+      ],
+      "ms": 20.513,
+      "budget": 223.8,
+      "score": 98.62
+    },
+    {
+      "module": "重点对比",
+      "case": 4,
+      "scope": [
+        false,
+        null,
+        "关键技术层"
+      ],
+      "ms": 8.08,
+      "budget": 223.8,
+      "score": 99.46
+    },
+    {
+      "module": "政策情景",
+      "case": 4,
+      "scope": [
+        false,
+        null,
+        "关键技术层"
+      ],
+      "ms": 13.118,
+      "budget": 223.8,
+      "score": 99.12
+    },
+    {
+      "module": "供应网络",
+      "case": 4,
+      "scope": [
+        false,
+        null,
+        "关键技术层"
+      ],
+      "ms": 9.871,
+      "budget": 223.8,
+      "score": 99.34
+    },
+    {
+      "module": "同步与导出",
+      "case": 4,
+      "scope": [
+        false,
+        null,
+        "关键技术层"
+      ],
+      "ms": 40.378,
+      "budget": 1611.0,
+      "score": 99.62
+    },
+    {
+      "module": "公开披露",
+      "case": 5,
+      "scope": [
+        true,
+        null,
+        "基础支撑层"
+      ],
+      "ms": 19.839,
+      "budget": 215.0,
+      "score": 98.62
+    },
+    {
+      "module": "增量治理",
+      "case": 5,
+      "scope": [
+        true,
+        null,
+        "基础支撑层"
+      ],
+      "ms": 18.763,
+      "budget": 215.0,
+      "score": 98.69
+    },
+    {
+      "module": "分类标签",
+      "case": 5,
+      "scope": [
+        true,
+        null,
+        "基础支撑层"
+      ],
+      "ms": 35.861,
+      "budget": 215.0,
+      "score": 97.5
+    },
+    {
+      "module": "分布集聚",
+      "case": 5,
+      "scope": [
+        true,
+        null,
+        "基础支撑层"
+      ],
+      "ms": 10.412,
+      "budget": 215.0,
+      "score": 99.27
+    },
+    {
+      "module": "薄弱环节",
+      "case": 5,
+      "scope": [
+        true,
+        null,
+        "基础支撑层"
+      ],
+      "ms": 20.766,
+      "budget": 215.0,
+      "score": 98.55
+    },
+    {
+      "module": "重点对比",
+      "case": 5,
+      "scope": [
+        true,
+        null,
+        "基础支撑层"
+      ],
+      "ms": 8.154,
+      "budget": 215.0,
+      "score": 99.43
+    },
+    {
+      "module": "政策情景",
+      "case": 5,
+      "scope": [
+        true,
+        null,
+        "基础支撑层"
+      ],
+      "ms": 13.0,
+      "budget": 215.0,
+      "score": 99.09
+    },
+    {
+      "module": "供应网络",
+      "case": 5,
+      "scope": [
+        true,
+        null,
+        "基础支撑层"
+      ],
+      "ms": 9.629,
+      "budget": 215.0,
+      "score": 99.33
+    },
+    {
+      "module": "同步与导出",
+      "case": 5,
+      "scope": [
+        true,
+        null,
+        "基础支撑层"
+      ],
+      "ms": 38.437,
+      "budget": 1548.0,
+      "score": 99.63
+    },
+    {
+      "module": "公开披露",
+      "case": 6,
+      "scope": [
+        false,
+        "朝阳区",
+        null
+      ],
+      "ms": 18.666,
+      "budget": 206.2,
+      "score": 98.64
+    },
+    {
+      "module": "增量治理",
+      "case": 6,
+      "scope": [
+        false,
+        "朝阳区",
+        null
+      ],
+      "ms": 20.319,
+      "budget": 206.2,
+      "score": 98.52
+    },
+    {
+      "module": "分类标签",
+      "case": 6,
+      "scope": [
+        false,
+        "朝阳区",
+        null
+      ],
+      "ms": 35.597,
+      "budget": 206.2,
+      "score": 97.41
+    },
+    {
+      "module": "分布集聚",
+      "case": 6,
+      "scope": [
+        false,
+        "朝阳区",
+        null
+      ],
+      "ms": 10.726,
+      "budget": 206.2,
+      "score": 99.22
+    },
+    {
+      "module": "薄弱环节",
+      "case": 6,
+      "scope": [
+        false,
+        "朝阳区",
+        null
+      ],
+      "ms": 31.724,
+      "budget": 206.2,
+      "score": 97.69
+    },
+    {
+      "module": "重点对比",
+      "case": 6,
+      "scope": [
+        false,
+        "朝阳区",
+        null
+      ],
+      "ms": 9.142,
+      "budget": 206.2,
+      "score": 99.34
+    },
+    {
+      "module": "政策情景",
+      "case": 6,
+      "scope": [
+        false,
+        "朝阳区",
+        null
+      ],
+      "ms": 13.278,
+      "budget": 206.2,
+      "score": 99.03
+    },
+    {
+      "module": "供应网络",
+      "case": 6,
+      "scope": [
+        false,
+        "朝阳区",
+        null
+      ],
+      "ms": 9.177,
+      "budget": 206.2,
+      "score": 99.33
+    },
+    {
+      "module": "同步与导出",
+      "case": 6,
+      "scope": [
+        false,
+        "朝阳区",
+        null
+      ],
+      "ms": 289.183,
+      "budget": 1485.0,
+      "score": 97.08
+    }
+  ],
+  "cross": {
+    "cohorts": [
+      125,
+      104
+    ],
+    "max_abs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "views_ms": [
+    72.83,
+    71.85,
+    44.74,
+    48.9,
+    63.03,
+    105.26
+  ],
+  "flow_budget_ms": 300,
+  "score": 97.95,
+  "pass": true
+}

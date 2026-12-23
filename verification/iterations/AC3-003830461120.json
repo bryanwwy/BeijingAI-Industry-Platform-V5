@@ -1,0 +1,334 @@
+{
+  "round": 3,
+  "gate": 87,
+  "source": "1bd80fb276a06c161c534b135311d57f62125193567c204fcfd13a0c4132216f",
+  "time": "2026-12-22T00:38:29.381129",
+  "checks": [
+    {
+      "module": "公开披露",
+      "case": 7,
+      "scope": [
+        false,
+        "海淀区",
+        "基础支撑层"
+      ],
+      "ms": 20.71,
+      "budget": 197.5,
+      "score": 98.43
+    },
+    {
+      "module": "增量治理",
+      "case": 7,
+      "scope": [
+        false,
+        "海淀区",
+        "基础支撑层"
+      ],
+      "ms": 24.267,
+      "budget": 197.5,
+      "score": 98.16
+    },
+    {
+      "module": "分类标签",
+      "case": 7,
+      "scope": [
+        false,
+        "海淀区",
+        "基础支撑层"
+      ],
+      "ms": 35.729,
+      "budget": 197.5,
+      "score": 97.29
+    },
+    {
+      "module": "分布集聚",
+      "case": 7,
+      "scope": [
+        false,
+        "海淀区",
+        "基础支撑层"
+      ],
+      "ms": 13.687,
+      "budget": 197.5,
+      "score": 98.96
+    },
+    {
+      "module": "薄弱环节",
+      "case": 7,
+      "scope": [
+        false,
+        "海淀区",
+        "基础支撑层"
+      ],
+      "ms": 27.678,
+      "budget": 197.5,
+      "score": 97.9
+    },
+    {
+      "module": "重点对比",
+      "case": 7,
+      "scope": [
+        false,
+        "海淀区",
+        "基础支撑层"
+      ],
+      "ms": 7.625,
+      "budget": 197.5,
+      "score": 99.42
+    },
+    {
+      "module": "政策情景",
+      "case": 7,
+      "scope": [
+        false,
+        "海淀区",
+        "基础支撑层"
+      ],
+      "ms": 12.48,
+      "budget": 197.5,
+      "score": 99.05
+    },
+    {
+      "module": "供应网络",
+      "case": 7,
+      "scope": [
+        false,
+        "海淀区",
+        "基础支撑层"
+      ],
+      "ms": 100.28,
+      "budget": 197.5,
+      "score": 92.38
+    },
+    {
+      "module": "同步与导出",
+      "case": 7,
+      "scope": [
+        false,
+        "海淀区",
+        "基础支撑层"
+      ],
+      "ms": 24.671,
+      "budget": 1422.0,
+      "score": 99.74
+    },
+    {
+      "module": "公开披露",
+      "case": 8,
+      "scope": [
+        true,
+        "海淀区",
+        "行业应用层"
+      ],
+      "ms": 18.835,
+      "budget": 188.8,
+      "score": 98.5
+    },
+    {
+      "module": "增量治理",
+      "case": 8,
+      "scope": [
+        true,
+        "海淀区",
+        "行业应用层"
+      ],
+      "ms": 25.338,
+      "budget": 188.8,
+      "score": 97.99
+    },
+    {
+      "module": "分类标签",
+      "case": 8,
+      "scope": [
+        true,
+        "海淀区",
+        "行业应用层"
+      ],
+      "ms": 34.865,
+      "budget": 188.8,
+      "score": 97.23
+    },
+    {
+      "module": "分布集聚",
+      "case": 8,
+      "scope": [
+        true,
+        "海淀区",
+        "行业应用层"
+      ],
+      "ms": 9.559,
+      "budget": 188.8,
+      "score": 99.24
+    },
+    {
+      "module": "薄弱环节",
+      "case": 8,
+      "scope": [
+        true,
+        "海淀区",
+        "行业应用层"
+      ],
+      "ms": 26.98,
+      "budget": 188.8,
+      "score": 97.86
+    },
+    {
+      "module": "重点对比",
+      "case": 8,
+      "scope": [
+        true,
+        "海淀区",
+        "行业应用层"
+      ],
+      "ms": 7.98,
+      "budget": 188.8,
+      "score": 99.37
+    },
+    {
+      "module": "政策情景",
+      "case": 8,
+      "scope": [
+        true,
+        "海淀区",
+        "行业应用层"
+      ],
+      "ms": 12.613,
+      "budget": 188.8,
+      "score": 99.0
+    },
+    {
+      "module": "供应网络",
+      "case": 8,
+      "scope": [
+        true,
+        "海淀区",
+        "行业应用层"
+      ],
+      "ms": 9.337,
+      "budget": 188.8,
+      "score": 99.26
+    },
+    {
+      "module": "同步与导出",
+      "case": 8,
+      "scope": [
+        true,
+        "海淀区",
+        "行业应用层"
+      ],
+      "ms": 24.217,
+      "budget": 1359.0,
+      "score": 99.73
+    },
+    {
+      "module": "公开披露",
+      "case": 9,
+      "scope": [
+        true,
+        "海淀区",
+        "关键技术层"
+      ],
+      "ms": 18.818,
+      "budget": 180.0,
+      "score": 98.43
+    },
+    {
+      "module": "增量治理",
+      "case": 9,
+      "scope": [
+        true,
+        "海淀区",
+        "关键技术层"
+      ],
+      "ms": 24.785,
+      "budget": 180.0,
+      "score": 97.93
+    },
+    {
+      "module": "分类标签",
+      "case": 9,
+      "scope": [
+        true,
+        "海淀区",
+        "关键技术层"
+      ],
+      "ms": 34.624,
+      "budget": 180.0,
+      "score": 97.11
+    },
+    {
+      "module": "分布集聚",
+      "case": 9,
+      "scope": [
+        true,
+        "海淀区",
+        "关键技术层"
+      ],
+      "ms": 9.413,
+      "budget": 180.0,
+      "score": 99.22
+    },
+    {
+      "module": "薄弱环节",
+      "case": 9,
+      "scope": [
+        true,
+        "海淀区",
+        "关键技术层"
+      ],
+      "ms": 27.654,
+      "budget": 180.0,
+      "score": 97.7
+    },
+    {
+      "module": "重点对比",
+      "case": 9,
+      "scope": [
+        true,
+        "海淀区",
+        "关键技术层"
+      ],
+      "ms": 7.608,
+      "budget": 180.0,
+      "score": 99.37
+    },
+    {
+      "module": "政策情景",
+      "case": 9,
+      "scope": [
+        true,
+        "海淀区",
+        "关键技术层"
+      ],
+      "ms": 12.537,
+      "budget": 180.0,
+      "score": 98.96
+    },
+    {
+      "module": "供应网络",
+      "case": 9,
+      "scope": [
+        true,
+        "海淀区",
+        "关键技术层"
+      ],
+      "ms": 9.866,
+      "budget": 180.0,
+      "score": 99.18
+    },
+    {
+      "module": "同步与导出",
+      "case": 9,
+      "scope": [
+        true,
+        "海淀区",
+        "关键技术层"
+      ],
+      "ms": 374.106,
+      "budget": 1296.0,
+      "score": 95.67
+    }
+  ],
+  "error": "Traceback (most recent call last):\n  File \"<project>/scripts/accept.py\", line 120, in run\n    result['cross']=js_gate(n,folder)\n                    ^^^^^^^^^^^^^^^^^\n  File \"<project>/scripts/accept.py\", line 66, in js_gate\n    require(run.returncode==0,run.stderr[:1000])\n  File \"<project>/scripts/accept.py\", line 21, in require\n    if not ok:raise AssertionError(msg)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: <anonymous_script>:1661\nassert(el(\"delta-title\").textContent.includes(\"4 家变动\"));assert.equal(r.ins,3);assert.equal(r.upd,1);assert.ok(r.low);\n^\n\nReferenceError: el is not defined\n    at eval (eval at <anonymous> (<project>/tests/offline.cjs:70:1), <anonymous>:1661:1)\n    at Object.<anonymous> (<project>/tests/offline.cjs:70:108)\n    at Module._compile (node:internal/modules/cjs/loader:1760:14)\n    at Object..js (node:internal/modules/cjs/loader:1893:10)\n    at Module.load (node:internal/modules/cjs/loader:1480:32)\n    at Module._load (node:internal/modules/cjs/loader:1299:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:244:24)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:3\n",
+  "score": 0
+}

@@ -1,0 +1,25 @@
+test_01_公开披露 (test_acceptance.AC.test_01_公开披露) ... ok
+test_02_增量治理 (test_acceptance.AC.test_02_增量治理) ... ok
+test_03_分类标签 (test_acceptance.AC.test_03_分类标签) ... ok
+test_04_分布集聚 (test_acceptance.AC.test_04_分布集聚) ... ok
+test_05_薄弱环节 (test_acceptance.AC.test_05_薄弱环节) ... ok
+test_06_重点对比 (test_acceptance.AC.test_06_重点对比) ... ok
+test_07_政策情景 (test_acceptance.AC.test_07_政策情景) ... ok
+test_08_供应网络 (test_acceptance.AC.test_08_供应网络) ... ok
+test_09_同步与导出 (test_acceptance.AC.test_09_同步与导出) ... ok
+test_01_125_enterprises_and_12_districts (test_platform_v4.TestCAICTPlatformV4Complete.test_01_125_enterprises_and_12_districts) ... ok
+test_02_all_125_pass_gb32100_mod31 (test_platform_v4.TestCAICTPlatformV4Complete.test_02_all_125_pass_gb32100_mod31) ... ok
+test_03_gb32100_rejects_invalid_checksum (test_platform_v4.TestCAICTPlatformV4Complete.test_03_gb32100_rejects_invalid_checksum) ... ok
+test_04_monotonic_positive_pyramid_funnel (test_platform_v4.TestCAICTPlatformV4Complete.test_04_monotonic_positive_pyramid_funnel) ... ok
+test_05_dual_scope_isolation (test_platform_v4.TestCAICTPlatformV4Complete.test_05_dual_scope_isolation) ... ok
+test_06_spatial_lq_and_hhi (test_platform_v4.TestCAICTPlatformV4Complete.test_06_spatial_lq_and_hhi) ... ok
+test_07_blas_monte_carlo_weak_links (test_platform_v4.TestCAICTPlatformV4Complete.test_07_blas_monte_carlo_weak_links) ... ok
+test_08_network_ego_structural_holes_and_stress_test (test_platform_v4.TestCAICTPlatformV4Complete.test_08_network_ego_structural_holes_and_stress_test) ... ok
+test_09_policy_16_combinations_pareto_synergy (test_platform_v4.TestCAICTPlatformV4Complete.test_09_policy_16_combinations_pareto_synergy) ... ok
+test_10_online_classification_tag_metric_dynamic_recalc (test_platform_v4.TestCAICTPlatformV4Complete.test_10_online_classification_tag_metric_dynamic_recalc) ... ok
+test_11_rfc4180_and_batch_upsert_with_hitl_review (test_platform_v4.TestCAICTPlatformV4Complete.test_11_rfc4180_and_batch_upsert_with_hitl_review) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.183s
+
+OK

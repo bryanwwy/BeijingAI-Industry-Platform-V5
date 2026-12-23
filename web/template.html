@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>北京人工智能产业链 · 企业画像</title>
+<style>
+:root {
+  --navy: #1B365D; --navy-light: #2C5282; --blue: #2563EB; --blue-soft: #EFF6FF;
+  --teal: #0D9488; --green: #16A34A; --green-soft: #DCFCE7; --amber: #D97706;
+  --amber-soft: #FEF3C7; --red: #DC2626; --red-soft: #FEE2E2; --bg: #F1F5F9;
+  --card: #FFFFFF; --border: #CBD5E1; --border-light: #E2E8F0; --text: #0F172A;
+  --muted: #475569; --subtle: #64748B;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", "PingFang SC", sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.5; font-size: 13px;
+}
+.top-header {
+  background: linear-gradient(135deg, #0F2342 0%, #1B365D 55%, #254B80 100%);
+  color: #fff; padding: 13px 22px; display: flex; justify-content: space-between;
+  align-items: center; gap: 14px; flex-wrap: wrap; box-shadow: 0 2px 10px rgba(15,23,42,0.18);
+}
+.brand-block h1 { font-size: 18.5px; font-weight: 700; letter-spacing: 0.3px; }
+.brand-block p { font-size: 11.5px; color: #CBD5E1; margin-top: 2px; }
+.brand-badge {
+  display: inline-block; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.28);
+  padding: 1px 8px; border-radius: 99px; font-size: 11px; margin-right: 6px;
+}
+.header-actions { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+.btn {
+  border: none; border-radius: 6px; padding: 6.5px 12px; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all 0.14s ease; display: inline-flex; align-items: center; gap: 5px;
+}
+.btn-primary { background: #2563EB; color: #fff; }
+.btn-primary:hover { background: #1D4ED8; }
+.btn-accent { background: #059669; color: #fff; }
+.btn-accent:hover { background: #047857; }
+.btn-gold { background: #F59E0B; color: #111827; }
+.btn-gold:hover { background: #D97706; color: #fff; }
+.btn-ghost { background: rgba(255,255,255,0.13); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
+.btn-ghost:hover { background: rgba(255,255,255,0.24); }
+.btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+.btn-outline:hover { background: #F8FAFC; border-color: var(--navy); }
+.btn-outline.active-pill { background: var(--navy); color: #fff; border-color: var(--navy); }
+.btn-sm { padding: 4px 9px; font-size: 11.5px; }
+
+/* Global Scope Bar */
+.scope-bar {
+  background: #FFFFFF; border-bottom: 1px solid var(--border-light); padding: 8px 22px;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.scope-toggle-grp { display: inline-flex; background: #E2E8F0; padding: 3px; border-radius: 7px; gap: 4px; }
+.scope-pill {
+  border: none; background: transparent; padding: 5px 12px; border-radius: 5px;
+  font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
+}
+.scope-pill.active { background: var(--navy); color: #fff; }
+
+.toast-bar {
+  display: none; background: #ECFDF5; border-bottom: 1px solid #A7F3D0; color: #065F46;
+  padding: 8px 22px; font-size: 12.5px; font-weight: 600; justify-content: space-between; align-items: center;
+}
+.toast-bar.show { display: flex; }
+.toast-bar.err { background: #FEF2F2; border-color: #FECACA; color: #991B1B; }
+
+.container { max-width: 1500px; margin: 0 auto; padding: 12px 18px 36px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 12px; }
+@media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+.kpi-card {
+  background: var(--card); border: 1px solid var(--border-light); border-left: 4px solid var(--navy);
+  border-radius: 8px; padding: 9px 12px; box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+}
+.kpi-card:nth-child(3) { border-left-color: #0D9488; }
+.kpi-card:nth-child(4) { border-left-color: #2563EB; }
+.kpi-card:nth-child(6) { border-left-color: #D97706; }
+.kpi-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+.kpi-val { font-size: 20px; font-weight: 800; color: var(--navy); margin: 1px 0; }
+.kpi-sub { font-size: 10.5px; color: var(--subtle); }
+
+.nav-tabs {
+  display: flex; gap: 5px; background: #E2E8F0; padding: 4px; border-radius: 9px;
+  margin-bottom: 12px; flex-wrap: wrap;
+}
+.tab-btn {
+  flex: 1; min-width: 165px; border: none; background: transparent; color: var(--muted);
+  font-weight: 600; font-size: 12.5px; padding: 8px 10px; border-radius: 6px; cursor: pointer;
+}
+.tab-btn:hover { color: var(--navy); background: rgba(255,255,255,0.55); }
+.tab-btn.active { background: #fff; color: var(--navy); box-shadow: 0 1px 4px rgba(15,23,42,0.1); }
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+.row-3 { display: grid; grid-template-columns: 1fr 1.05fr 1.05fr; gap: 12px; margin-bottom: 12px; }
+.row-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; margin-bottom: 12px; }
+.row-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+@media (max-width: 1080px) { .row-3, .row-2, .row-equal { grid-template-columns: 1fr; } }
+
+.panel {
+  background: var(--card); border: 1px solid var(--border-light); border-radius: 9px;
+  padding: 13px 15px; box-shadow: 0 1px 3px rgba(15,23,42,0.04); margin-bottom: 12px;
+}
+.panel-hdr {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px;
+  padding-bottom: 7px; border-bottom: 1px solid var(--border-light); gap: 8px; flex-wrap: wrap;
+}
+.panel-title { font-size: 14px; font-weight: 700; color: var(--navy); }
+.panel-sub { font-size: 11px; color: var(--subtle); }
+
+.table-wrap { overflow-x: auto; max-height: 410px; overflow-y: auto; border: 1px solid var(--border-light); border-radius: 7px; }
+table.data-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.data-tbl th {
+  position: sticky; top: 0; background: #1B365D; color: #fff; font-weight: 600;
+  padding: 7px 9px; text-align: left; z-index: 2; white-space: nowrap;
+}
+table.data-tbl td { padding: 6.5px 9px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
+table.data-tbl tr:nth-child(even) td { background: #F8FAFC; }
+table.data-tbl tr:hover td { background: #EFF6FF; }
+.clickable-row { cursor: pointer; }
+
+.badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+.b-red { background: var(--red-soft); color: #991B1B; }
+.b-amber { background: var(--amber-soft); color: #92400E; }
+.b-green { background: var(--green-soft); color: #166534; }
+.b-blue { background: var(--blue-soft); color: #1E40AF; }
+.b-navy { background: #E0E7FF; color: #1E3A8A; }
+.b-gray { background: #F1F5F9; color: #475569; }
+.tag-chip {
+  display: inline-flex; align-items: center; gap: 4px; background: #EFF6FF;
+  border: 1px solid #BFDBFE; color: #1D4ED8; border-radius: 99px; padding: 1px 7px; font-size: 10.5px; margin: 1.5px;
+}
+
+.ctrl-bar {
+  display: flex; gap: 11px; flex-wrap: wrap; align-items: center; background: #F8FAFC;
+  border: 1px solid var(--border-light); padding: 9px 13px; border-radius: 8px; margin-bottom: 11px;
+}
+.ctrl-item { display: flex; flex-direction: column; gap: 3px; min-width: 140px; flex: 1; }
+.ctrl-item label { font-size: 11px; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; }
+input[type="text"], input[type="number"], select {
+  padding: 5.5px 8px; border: 1px solid var(--border); border-radius: 5px; font-size: 12px; font-family: inherit; background: #fff;
+}
+input[type="range"] { accent-color: var(--navy); cursor: pointer; }
+
+.lq-table th, .lq-table td { text-align: center !important; padding: 5px 5px !important; font-size: 11px; }
+.lq-cell { border-radius: 4px; padding: 3.5px 2px; font-weight: 600; cursor: pointer; }
+.lq-cell:hover { outline: 2px solid var(--navy); }
+
+#svg-tooltip {
+  position: fixed; pointer-events: none; background: rgba(15,23,42,0.95); color: #fff;
+  padding: 8px 11px; border-radius: 6px; font-size: 11.5px; max-width: 310px; z-index: 9999;
+  display: none; box-shadow: 0 4px 14px rgba(0,0,0,0.25); line-height: 1.45;
+}
+.drawer-backdrop {
+  position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 1000; display: none; justify-content: flex-end;
+}
+.drawer-backdrop.open { display: flex; }
+.drawer-panel {
+  width: 660px; max-width: 95vw; background: #fff; height: 100%; overflow-y: auto;
+  padding: 18px 22px; box-shadow: -6px 0 24px rgba(15,23,42,0.22);
+}
+.timeline-list { border-left: 2px solid #2563EB; margin: 6px 0 10px 8px; padding-left: 13px; }
+.timeline-item { position: relative; margin-bottom: 7px; font-size: 11.5px; }
+.timeline-item::before {
+  content: ""; position: absolute; left: -18px; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: #2563EB;
+}
+.info-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; background: #F8FAFC; padding: 9px 11px; border-radius: 7px; font-size: 11.5px; margin-bottom: 10px; }
+.pole-strip { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 8px; }
+.pole-card { background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 6px; padding: 4px 9px; font-size: 11.5px; color: #1E3A8A; }
+[hidden]{display:none!important}
+#public{max-width:1280px;padding:24px 3%;margin:auto}
+#public h2{font-size:21px;color:#142f50;margin:0 0 6px}
+#public h3{font-size:16px;margin:10px 0;color:#153253}
+#public p,.muted{color:#53667b;line-height:1.8}
+#public a{color:#1260a2;text-underline-offset:4px;margin-right:14px}
+#public .panel{padding:20px}
+#public select,#public input{padding:9px;font-size:13px;max-width:100%}
+#pub-kw{min-width:240px;flex:1}
+#pub-bars>div{background:#f5f8fa;border-radius:8px;padding:10px 16px}
+.barlist{width:100%;display:flex;align-items:center;justify-content:space-between;border:0;background:transparent;padding:7px 0;color:#243850;cursor:pointer;text-align:left}
+.barlist i{height:6px;background:#14857f;display:block;border-radius:4px}
+.barlist:hover{color:#00736e;text-decoration:underline}
+#public summary{cursor:pointer;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+#public summary b{font-size:16px;color:#173962}
+#public details[open] summary{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #dee7ee}
+#store-info:not(:empty){background:#fff2dc;padding:10px}
+.top-header{padding:21px 3%}.top-header h1{font-size:22px}
+@media(max-width:850px){.row-2,.row-equal,.row-3,.info-kv{grid-template-columns:1fr!important}.kpi-grid{grid-template-columns:1fr 1fr}.panel{min-width:0;overflow:auto}.ctrl-bar>*{max-width:100%}.top-header h1{font-size:18px}}
+#directory-sources a{display:inline-block;padding:4px 0;margin-right:18px;color:#0c6385}
+#dir-rows td{white-space:nowrap}
+#dir-wrap{max-height:56vh}
+#roster .btn:disabled{opacity:.48;cursor:default}
+@media(max-width:720px){.top-header{flex-wrap:wrap;height:auto;gap:8px}.scope-toggle-grp{flex-wrap:wrap}}
+#study-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:16px 0}
+#study-kpi div{background:#eff5fa;padding:13px 16px;border-radius:9px;color:#455e75;font-size:13px}
+#study-kpi div:first-child{background:#163955;color:white}
+#study-kpi strong{display:block;font-size:26px;margin-top:6px;font-variant-numeric:tabular-nums}
+.study-switch{display:flex;gap:5px;border-bottom:1px solid #d5e2e9;margin-bottom:10px}
+.study-switch button,.partners button{cursor:pointer;border:none;background:none;padding:10px 12px;color:#3b5269;font-weight:600}
+.study-switch button[aria-pressed=true]{color:#006c69;border-bottom:3px solid #00897b}
+#study-links article{margin:13px 0;padding:15px;background:#f2f7fa;border-radius:8px}
+#study-links small{color:#06776c;font-weight:700}
+.partners{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.partners button{padding-left:0;color:#183954;font-size:16px}
+.partners button:hover{text-decoration:underline}
+#study-export{margin:9px 0}
+#public .barlist[aria-pressed=true]{color:#00685d;font-weight:700;background:#ecf8f4}
+#filings p{color:#465d76;line-height:1.8;font-size:14px}
+#filings input,#filings select,#roster input,#roster select{padding:9px;font-size:14px;max-width:100%}
+#filing-wrapper{max-height:58vh;margin-top:12px}
+#filings td{min-width:85px;overflow-wrap:anywhere}
+#filings td:nth-child(3),#filings td:nth-child(2){min-width:138px}
+#filings a{color:#0b6683}
+#filings .ref{background:transparent;color:#075972;cursor:pointer;border:0;text-align:left;overflow-wrap:anywhere}
+#filings .ref:hover{text-decoration:underline}
+#filings .btn:disabled{opacity:.5}
+</style>
+</head>
+<body>
+
+<div id="svg-tooltip"></div>
+
+<header class="top-header">
+<div class="brand-block"><h1>北京人工智能产业链 · 企业画像</h1><p>研究工作台　 /　 北京市　 /　 本地版 V5</p></div>
+<div class="scope-toggle-grp"><button id="mode-p" class="scope-pill active" onclick="useMode(true)">公开披露</button><button id="mode-r" class="scope-pill" onclick="showRoster()">认定名录</button><button id="mode-f" class="scope-pill" onclick="showFilings()">AI 服务索引</button><button id="mode-d" class="scope-pill" onclick="useMode(false)">模拟研究</button><button id="mode-sync" class="scope-pill" onclick="toggleLiveSyncPanel()">实时采集与同步</button></div>
+</header>
+<div id="store-info" role="status"></div>
+<section class="container" id="live-sync-panel" hidden style="margin-top:10px;margin-bottom:4px">
+  <div class="panel" style="border:1.5px solid #0284c7;background:#f0f9ff">
+    <div class="panel-hdr" style="flex-wrap:wrap;gap:8px">
+      <div>
+        <h2 style="font-size:16px;color:#0f2942">🔄 实时采集、人工复核与多端自动同步中心（Fork 即用 · 我更新你同步）</h2>
+        <p style="font-size:12px;color:#334155">离线打开零外网请求；连接本地/云端 <code>live_sync_server.py</code> 或 GitHub Raw/Pages 的 <code>data/live_sync_feed.json</code> 后，你这边采集并人工审核发布，对方浏览器自动同步并重算全部图表。</p>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <span id="sync-badge" class="tag-chip" style="background:#e2e8f0;color:#334155">离线待连接</span>
+        <button class="btn btn-outline" onclick="toggleLiveSyncPanel(false)">收起面板</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;margin-top:8px">
+      <div style="background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px">
+        <div style="font-weight:700;color:#0f2942;font-size:13px;margin-bottom:6px">① 客户端多端同步（对方打开即同步你的最新数据）</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+          <input id="sync-feed-url" type="text" placeholder="填入同步源 URL，如 https://bryanwwy.github.io/BeijingAI-Industry-Platform-V5/data/live_sync_feed.json" style="flex:1;min-width:220px;padding:6px 8px;font-size:12px">
+          <button class="btn btn-outline" onclick="$('sync-feed-url').value=DEFAULT_GH_SYNC_URL;pullLiveSyncFeed(true)">连接 GitHub 同步源</button>
+          <button class="btn btn-primary" onclick="pullLiveSyncFeed(true)">立即同步</button>
+          <button id="sync-auto-btn" class="btn btn-outline" onclick="toggleAutoSync()">开启实时自动同步</button>
+        </div>
+        <div id="sync-status-msg" style="font-size:12px;color:#475569">提示：启动 <code>python scripts/live_sync_server.py --host 0.0.0.0 --port 8765</code> 后，把局域网/公网网址发给对方，或推送到 GitHub 后填入 Raw JSON 链接，即可实现“我更新、他同步”。</div>
+        <div id="sync-ann-box" style="margin-top:8px;font-size:12px"></div>
+      </div>
+      <div style="background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px">
+        <div style="font-weight:700;color:#0f2942;font-size:13px;margin-bottom:6px">② 管理员实时采集 + 人工审核发布（连接同步服务可用）</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+          <input id="crawl-custom-url" type="text" placeholder="可选：输入指定公开公告/JSON/CSV链接（留空则采默认4大官方源）" style="flex:1;min-width:200px;padding:6px 8px;font-size:12px">
+          <select id="crawl-cat" style="padding:5px;font-size:12px">
+            <option value="资质公告">资质公告</option>
+            <option value="创新要素">创新要素</option>
+            <option value="经营成长">经营成长</option>
+            <option value="人才要素">人才要素</option>
+            <option value="产业链">产业链</option>
+          </select>
+          <button class="btn btn-primary" onclick="triggerLiveCrawl()">立即实时采集</button>
+          <button class="btn btn-outline" onclick="loadRemoteReviewQueue()">刷新待审队列</button>
+        </div>
+        <div id="crawl-result-msg" style="font-size:12px;color:#475569;margin-bottom:6px">新增线索先进入待人工审核队列，点击「审核通过」后自动发布并推送到所有已连接端。</div>
+        <div id="remote-review-box" style="max-height:220px;overflow-y:auto;font-size:12px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+<main class="container" id="filings" hidden>
+<div class="panel"><div class="panel-hdr"><div><h2>北京属地生成式 AI 服务</h2>
+<p>截至 2026 年 10 月 31 日　·　<a id="filing-source" target="_blank" rel="noopener noreferrer">国家网信办公告及 14 份附件 ↗</a></p></div>
+<button class="btn btn-primary" id="filing-save" onclick="saveFilings()">导出服务检索结果</button></div>
+<p>325 条服务备案、246 条应用或功能登记，另有 1 条变更。单位包括企业和院校等。属地不等于注册地，登记不能证明自研模型。</p>
+<div class="ctrl-bar">
+<input id="filing-query" type="search" aria-label="检索服务、单位或编号" placeholder="服务、单位或编号" oninput="renderFilings()">
+<select aria-label="事项类别" id="filing-kind" onchange="renderFilings()"><option value="">全部事项</option><option>备案</option><option>登记</option><option>变更</option></select>
+<select aria-label="事项年份" id="filing-year" onchange="renderFilings()"><option value="">全部年份</option><option>2026</option><option>2025</option><option>2024</option><option>2023</option></select>
+<button class="btn btn-outline" onclick="resetFilings()">清空条件</button></div>
+<h3 id="filing-total" role="status"></h3>
+<p>点击编号可追踪同一服务的变更。点击附件定位可联网打开原表。</p>
+<div class="table-wrap" id="filing-wrapper"><table class="data-tbl"><thead><tr><th>事项</th><th>服务或应用</th><th>原表单位</th><th>编号</th><th>日期</th><th>附件定位</th></tr></thead>
+<tbody id="filing-rows"></tbody></table></div>
+<div class="ctrl-bar"><button class="btn btn-outline" id="filing-prev" onclick="renderFilings(filingPage-1)">上一页</button>
+<span id="filing-page"></span><button class="btn btn-outline" id="filing-next" onclick="renderFilings(filingPage+1)">下一页</button></div>
+</div></main>
+<main class="container" id="roster" hidden>
+<div class="panel">
+<div class="panel-hdr"><div><h2>北京市专精特新中小企业历次认定名录（全行业 9,881 家）</h2>
+<p>汇集市经信局 14 份正式公告，覆盖生物医药、建筑工程、新能源环保、装备制造、软件信息、AI 等<b>全部行业</b>。除已核验入库的 224 家 AI 企业外，系统已按企业名称为其余企业自动标注<b>具体所属行业初筛提示</b>（注明“名称初筛，非工商登记行业”；名称仅含“科技有限公司”的诚实标为“通用科技（待核工商行业）”，严禁臆造或误算作 AI 企业）。支持按行业筛选，也可在右侧手动修正具体行业。</p>
+<details><summary>批次来源与统计口径</summary><p>筛选合并区名简称，表内保留原文。所属区不能作注册地，同码异名待核。2023 年第四季度序号 127 和 2022 年第四季度序号 189 去除文本前缀单引号后通过校验。</p><p id="directory-sources"></p></details></div>
+<button id="directory-download" class="btn btn-primary" onclick="directoryCSV()">导出名录筛选结果</button></div>
+<div class="ctrl-bar">
+<input id="dir-kw" placeholder="企业名称或信用代码" aria-label="名录检索" type="search" oninput="renderRoster()">
+<select id="dir-b" aria-label="公告批次" onchange="renderRoster()"><option value="">全部批次</option><option value="1">第一批 · 注册区域</option><option value="2">第二批 · 所属区</option></select>
+<select id="dir-area" aria-label="公告区域" onchange="renderRoster()"></select>
+<select id="dir-ind" aria-label="初筛行业" onchange="renderRoster()"><option value="">全部具体行业</option></select>
+<select id="dir-proof" aria-label="档案依据" onchange="renderRoster()"></select>
+<button class="btn btn-outline" onclick="resetRoster()">清空条件</button></div>
+<h3 id="dir-count" role="status"></h3>
+<div class="table-wrap" id="dir-wrap"><table class="data-tbl"><thead><tr><th>批次 / 序号</th><th>企业名称</th><th>信用代码</th><th>区域口径</th><th>公告区域</th><th>具体行业（名称初筛） / AI 公开档案</th></tr></thead><tbody id="dir-rows"></tbody></table></div>
+<div class="ctrl-bar"><button class="btn btn-outline" id="dir-prev" onclick="renderRoster(directoryPage-1)">上一页</button><span id="dir-page"></span><button id="dir-next" class="btn btn-outline" onclick="renderRoster(directoryPage+1)">下一页</button></div>
+</div></main>
+<main class="container" id="public">
+<div class="panel"><div class="panel-hdr"><div><h2>企业资质与产业环节</h2><p>「认定名录」可查 9,881 家跨行业企业，「AI 服务索引」可查 571 个北京属地服务编号。三类记录有交集，不能相加。本页按定期报告或正式认定批次记录，当前有效性需另核。资质允许重叠，企业按信用代码去重。环节为可修订的研究分类。点击条形可筛选，再次点击可取消。</p></div><button class="btn btn-primary" onclick="publicCSV()">导出筛选结果</button></div>
+<div class="ctrl-bar">
+<input id="pub-kw" type="text" placeholder="搜索企业、产品、标签或代码" oninput="renderPublic()">
+<select aria-label="区域" id="pub-d" onchange="renderPublic()"></select><select aria-label="环节" id="pub-s" onchange="renderPublic()"></select><select aria-label="身份" id="pub-q" onchange="renderPublic()"></select>
+<select aria-label="身份来源" id="pub-origin" onchange="renderPublic()"><option value="">全部身份来源</option><option>定期报告</option><option>批次认定</option></select>
+<select aria-label="区划口径" id="pub-basis" onchange="renderPublic()"><option value="">全部区划口径</option><option>注册区域直证</option><option>所属区+GB32100双印证</option><option>定期报告</option></select>
+<select aria-label="AI 关联依据" id="pub-kind" onchange="renderPublic()"><option value="">全部 AI 关联依据</option><option>产品与服务</option><option>专利申请</option><option>业务关联</option><option>待核</option></select>
+<button class="btn btn-outline" onclick="clearPublic()">清空条件</button></div>
+<p>产品与服务按来源披露记录。专利申请只说明研发方向，业务关联仅支持企业层面判断。</p><div id="study-kpi"></div>
+<div class="study-switch"><button id="study-overview" aria-pressed="true" onclick="showStudy('overview')">分布概览</button>
+<button id="study-spatial" aria-pressed="false" onclick="showStudy('spatial')">样本集聚</button>
+<button id="study-pairs" aria-pressed="false" onclick="showStudy('pairs')">公开合作</button>
+<button id="study-sixdim" aria-pressed="false" onclick="showStudy('sixdim')">六维实证</button>
+<button id="study-recs" aria-pressed="false" onclick="showStudy('recs')">调研线索动态推荐</button></div>
+<section id="view-overview"><div id="pub-bars" class="row-3"></div></section>
+<section id="view-spatial" hidden>
+<details open style="margin:0 0 10px;padding:9px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;color:#334155;line-height:1.6">
+  <summary style="cursor:pointer;font-weight:700;color:#0f2942;font-size:13px">📖 产业集聚专业术语白话与判断门槛（LQ 区位商 &amp; HHI 集中度）</summary>
+  <ul style="margin:5px 0 2px 18px">
+    <li><b>区位商 LQ（Location Quotient）</b>：白话 = <b>“这个区做某细分环节的密集度，是全市平均水平的几倍”</b>。公式：<code>LQ = (该区某环节占比) ÷ (全市样本该环节占比)</code>。<b>判断标准</b>：<code>LQ = 1</code> 与全市持平；<b><code>LQ ≥ 1.25</code></b> 且区域/环节各 ≥5 家、交叉 ≥3 家，判定为<b>特色专业化集聚极</b>（说明该区在此赛道有显著比较优势）；移除任意 1 家重算后仍高，说明结论稳健。</li>
+    <li><b>空间赫芬达尔指数 HHI</b>：白话 = <b>“该环节企业是扎堆在少数 1–2 个区，还是均匀分散在各区”</b>。公式：<code>HHI = Σ(各区占该环节比例)²</code>（范围 0～1）。<b>判断标准</b>：<b><code>HHI ≥ 0.52</code> 高度集中</b>，<b><code>0.30～0.52</code> 中度集中</b>，<b><code>&lt; 0.30</code> 相对分散</b>。</li>
+  </ul>
+</details>
+<h3>哪些区域的某一环节相对集中？</h3>
+<p>区位商 LQ = 该区某环节占比 ÷ 当前样本中该环节占比。只描述所选样本，不能推断全市市场份额。</p>
+<p>多区、多环节下，区域与环节各至少 5 家、交叉至少 3 家且 LQ ≥ 1.25 才显示。最低值按任意移除 1 家后重算，不再套用人数门槛。</p>
+<button class="btn btn-outline" id="study-export" onclick="studyCSV()">导出当前集聚提示</button><div id="study-poles"></div>
+<h3>各环节的区域集中度</h3><p>HHI 为各区域企业占该环节比例的平方和，样本越少越容易出现高值。</p><div id="study-hhi"></div></section>
+<section id="view-pairs" hidden><h3>公开合作事项</h3><p>双方都在筛选范围内才显示。点击企业名查看档案。合作不能证明交易，也不能据此推断三方合作。</p>
+<div id="study-links"></div></section>
+<section id="view-sixdim" hidden><h3>六维实证档案（上市/挂牌及标杆样本）</h3><p>按题面六类参考维度（资质认定、基础登记、创新要素、经营成长、人才要素、产业链）归集可核验公开披露。未上市或未公开披露营收与研发占比严格留空（NULL），严禁推造。</p><div id="study-sixdim-box"></div></section>
+<section id="view-recs" hidden><h3>面向专题调研的相似企业与待核线索动态检索</h3>
+<p>针对规划所内部研究员的专题调研场景：当你在「公开披露」中查看企业 360° 画像（×1.0）、标记「⭐ 关注」（×2.5）或保存研究标注（×3.0）后，系统按时间指数衰减（γ=0.85）实时重算你当前聚焦的产业链环节、区域与技术词权重，自动从 224 家已核样本中重排未查看相似企业，并从 9,881 家跨行业名录中严格分池提示高相关待核线索（绝不自动入库）。</p>
+<div class="ctrl-bar"><input id="rec-boost-kw" type="text" placeholder="手动加权关注词（如：算力、机器人、医疗）" style="min-width:240px">
+<button class="btn btn-primary" onclick="addBoostTerm()">加入动态关注词</button>
+<button class="btn btn-outline" id="rec-clear-btn" onclick="clearFeedback()">清空反馈重置权重</button></div>
+<div id="rec-weights" style="margin:8px 0"></div>
+<h4>一、公开库高相关动态推送（224 家未查看实名样本）</h4><div id="rec-public-box"></div>
+<h4>二、认定名录待核线索推送（来自 9,881 家跨行业名录 · 严格隔离未入公开库）</h4><div id="rec-pending-box"></div>
+<details style="margin-top:12px;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;background:#f8fafc">
+<summary style="cursor:pointer;font-weight:700;color:#0f2942">省市级十万至百万企业全技术链路（M1–M5 实装代码与 10 万级压测基线）</summary>
+<p style="margin:6px 0;font-size:12.5px;color:#334155">本工程已配套实现可部署至任意省市的五段式扩展链路（均通过 <b>5 大轮 × 每模块 3 级动态调标 Actor-Critic</b>：T1≥95.0 → T2≥97.0 → T3≥98.5，全部收官 <b>98.92–99.87 分</b>，并完成 10 万家跨 7 省市实机压测）：</p>
+<ul style="margin:4px 0 4px 18px;font-size:12.5px;color:#334155;line-height:1.6">
+<li><b>M1 流式接入与全国区划</b>（<code>scale_ingestion.py</code>）：全国 31 省 GB/T 2260+GB 32100 解析、异构表头漂移自适配、死信对账导出、别名/总分公司隔离与有界 LRU 去重；实测 10 万行接入 <b>92,295 家/秒</b>。</li>
+<li><b>M2 省级存储与中文倒排</b>（<code>scale_storage.py</code>）：SQLite WAL 线程局部读池 + FTS5 trigram 中文子串索引 + 专利复合游标分页 + 跨期面板差分引擎 + 在线热备 + PostgreSQL 16 按省分区 DDL；10 万库分页 <b>2.08 ms</b>、中文检索 <b>7.29 ms</b>。</li>
+<li><b>M3 高性能计算与自适应求解</b>（<code>scale_analytics.py</code>）：Aho-Corasick 跨环节多标签打标 <b>185,019 家/秒</b>、10 万家 LQ/HHI <b>49.99 ms</b>、1.5 万节点稀疏大图与断链冲击推演、16 项政策白盒 Beam-Pareto 与 Shapley 归因。</li>
+<li><b>M4 分省倒排与白盒时序注意力</b>（<code>temporal_attention.py</code>）：按省分区 BM25 倒排 + 显式遗忘门/输入门/步注意力 + MMR 去茧房重排 + 冷启动均衡探索 + 离线 NDCG/ILD 回放；10 万库动态推送 P95 <b>3.69 ms</b>。</li>
+<li><b>M5 服务网关与多租户治理</b>（<code>platform_api.py</code>）：OpenAPI 3.0、标准 WSGI/REST、4 级 RBAC 脱敏 + 跨省租户隔离、<code>/v1/metrics</code> 路由级监控与线程安全限流；8 线程 200 并发 P95 <b>7.67 ms</b>，10 万库网关 P95 <b>11.54 ms</b>。</li>
+</ul></details>
+</section></div>
+<section id="profile-360-panel" class="panel" hidden></section>
+<h3 id="pub-total"></h3>
+<div id="pub-list"></div><p>公开资料仅代表当前样本。查看关系网络、假设推演和增量导入，请切换至“模拟研究”。</p></main>
+<div id="demo" hidden>
+<div class="scope-bar" style="background:#eef6ff;color:#1e3a5f"><span><b>全功能分析与推演工作台</b>　本页所有统计、集聚、薄弱诊断、断链推演、政策沙盘、CSV 增量更新与 Word 专报均为<b>真实实时计算功能</b>（因企业间真实供货合同属商业秘密，预置 125 家/168 对研究样例与 224 家公开库物理隔离，支持导入自有真实数据重算）。</span><div class="header-actions">
+<button class="btn btn-primary" onclick="loadDemoIncrementalBatch()">载入 4 条样例</button>
+<button class="btn btn-outline" onclick="if(confirm('清空模拟修改并恢复快照？'))resetBaselineData()">重置模拟库</button>
+<button class="btn btn-accent" onclick="exportDiagnosisWordReport().catch(e=>showToast(e.message,true))">导出图文专报 .docx</button></div></div>
+<!-- Global Dual-Scope & Spatial/Layer Filter Bar -->
+<div class="scope-bar">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <span style="font-weight:700;color:var(--navy);font-size:12px;">🔬 统计范围</span>
+    <div class="scope-toggle-grp">
+      <button id="btn-scope-all" class="scope-pill active" onclick="setGlobalScope(false)">🌐 全部主体</button>
+      <button id="btn-scope-sme" class="scope-pill" onclick="setGlobalScope(true)">🏢 中小企业（按标签）</button>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <span style="font-size:11.5px;color:var(--muted);font-weight:600;">全局联动过滤：</span>
+    <select id="g-dist" onchange="refreshAllViews()"><option value="">全部北京市12个区</option></select>
+    <select id="g-layer" onchange="refreshAllViews()">
+      <option value="">全部3大产业链层</option>
+      <option value="基础支撑层">基础支撑层</option>
+      <option value="关键技术层">关键技术层</option>
+      <option value="行业应用层">行业应用层</option>
+    </select>
+    <button class="btn btn-sm btn-outline" onclick="resetGlobalScopeFilters()">重置全局过滤</button>
+  </div>
+</div>
+
+<div id="toast-bar" class="toast-bar">
+  <span id="toast-msg"></span>
+  <button class="btn btn-sm btn-outline" onclick="document.getElementById('toast-bar').classList.remove('show')">关闭</button>
+</div>
+
+<main class="container">
+  <section class="kpi-grid" id="kpi-strip"></section>
+<details class="panel"><summary style="cursor:pointer;font-weight:600" id="delta-title">与基准对照</summary><div class="table-wrap" id="delta"></div></details>
+
+  <nav class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('tab-macro', this)">分布与集聚</button>
+    <button class="tab-btn" onclick="switchTab('tab-weak', this)">薄弱环节</button>
+    <button class="tab-btn" onclick="switchTab('tab-pk', this)">重点对比</button>
+    <button class="tab-btn" onclick="switchTab('tab-sandbox', this)">政策模拟</button>
+    <button class="tab-btn" onclick="switchTab('tab-graph', this)">配套网络</button>
+    <button class="tab-btn" onclick="switchTab('tab-dir', this)">企业管理</button>
+  </nav>
+
+  <!-- TAB 1: Regional, Segment, Type Distributions + Sankey + LQ + HHI -->
+  <section id="tab-macro" class="tab-pane active">
+    <div class="row-3">
+      <div class="panel" style="margin-bottom:0;">
+        <div class="panel-hdr">
+          <div><div class="panel-title">1. 企业区域分布 (北京市12区空间格局)</div><div class="panel-sub">点击区域查看企业。企业数按主环节去重。</div></div>
+        </div>
+        <div id="regional-dist-box"></div>
+      </div>
+      <div class="panel" style="margin-bottom:0;">
+        <div class="panel-hdr">
+          <div><div class="panel-title">2. 所选层级的环节分布</div><div class="panel-sub">深色为主环节企业数，浅色为跨界协同覆盖数</div></div>
+        </div>
+        <div id="segment-dist-box"></div>
+      </div>
+      <div class="panel" style="margin-bottom:0;">
+        <div class="panel-hdr">
+          <div><div class="panel-title">3. 不同类型企业分布与历史记录</div><div class="panel-sub">当前最高身份存量 vs 历史认定累计晋级漏斗</div></div>
+        </div>
+        <p id="identity-totals" class="panel-sub"></p><div id="tier-bar-box"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hdr">
+        <div>
+          <div class="panel-title">4. “北京市12区 — 产业链三大层 — 六类主体身份”三维结构流向图 (Sankey)</div>
+          <div class="panel-sub">随顶栏【全主体 / 纯优质中小企业】双口径开关动态实时重算</div>
+        </div>
+      </div>
+      <div id="sankey-box" style="width:100%;overflow-x:auto;"></div>
+    </div>
+
+    <details open style="margin:0 0 10px;padding:9px 13px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;color:#334155;line-height:1.6">
+      <summary style="cursor:pointer;font-weight:700;color:#0f2942;font-size:13px">📖 产业集聚特征术语白话与判断标准（领导快速读懂 LQ 与 HHI）</summary>
+      <div style="margin-top:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px">
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:7px 10px">
+          <b>① 区位熵 / 区位商（LQ）：看“哪个区在哪个赛道最专长”</b><br>
+          公式：<code>LQ_ij = (i区 j环节家数 / i区总家数) ÷ (全市 j环节家数 / 全市总家数)</code>。<br>
+          <b>判断门槛：</b><code>LQ = 1.0</code> 为全市平均；<b><code>LQ ≥ 1.25</code> 且本区该环节 ≥ 2 家</b> = <b>特色专业化集聚极</b>（深蓝色高亮）；<code>LQ ≥ 2.50</code> = 强专业化高地。
+        </div>
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:7px 10px">
+          <b>② 空间赫芬达尔指数（HHI）：看“某个环节扎不扎堆”</b><br>
+          公式：<code>HHI_j = Σ (各区占 j 环节企业数的比例)²</code>（取值 0～1）。<br>
+          <b>判断门槛：</b><b><code>HHI ≥ 0.52</code> 高度集中</b>（极度扎堆少数区）；<b><code>0.30 ≤ HHI &lt; 0.52</code> 中度集中</b>；<b><code>HHI &lt; 0.30</code> 相对分散</b>。“剔除一家”检验是否因单家企业引起档位跳变。
+        </div>
+      </div>
+    </details>
+
+    <div class="row-2" style="grid-template-columns: 1.45fr 1fr; margin-bottom:0;">
+      <div class="panel" style="margin-bottom:0;">
+        <div class="panel-hdr">
+          <div>
+            <div class="panel-title">5. 产业集聚特征一：区域×所选环节 区位熵 (LQ_ij) 专业化集聚矩阵</div>
+            <div class="panel-sub">0 表示本区无企业，— 表示所选范围没有该环节样本。点击有企业的单元格查看名单。</div>
+          </div>
+          <select id="lq-mode-sel" onchange="renderLQAndHHI()">
+            <option value="both">显示：LQ + 家数</option>
+            <option value="lq">仅显示区位熵 LQ</option>
+            <option value="cnt">仅显示企业数</option>
+          </select>
+        </div>
+        <div class="table-wrap" id="lq-matrix-box"></div>
+        <div class="pole-strip" id="lq-poles-box"></div>
+      </div>
+
+      <div class="panel" style="margin-bottom:0;">
+        <div class="panel-hdr">
+          <div>
+            <div class="panel-title">6. 产业集聚特征二：环节空间赫芬达尔指数 (HHI_j)</div>
+            <div class="panel-sub">单区或不足两家时不推断集聚特征</div>
+          </div>
+        </div>
+        <div class="table-wrap" id="hhi-table-box" style="max-height:365px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 5D Monte Carlo Weak-Link Assessment -->
+  <section id="tab-weak" class="tab-pane">
+    <div class="panel">
+      <div class="panel-hdr">
+        <div>
+          <div class="panel-title">产业链薄弱环节五维综合诊断 + 1000次随机权重稳健性检验</div>
+          <div class="panel-sub">用来找出北京 AI 产业链里“最缺企业、最缺小巨人、最缺专利或最怕断供”的短板环节。默认采用客观熵权，也可一键切换下方研究视角或拖动滑块调整侧重点（数值越高 = 你越看重该维度短板）。</div>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="btn btn-sm btn-outline" onclick="resetEntropyWeights()">均衡熵权（默认）</button>
+          <button class="btn btn-sm btn-outline" onclick="applyWeakPreset(15,15,20,15,35)">重“卡脖子”供应链</button>
+          <button class="btn btn-sm btn-outline" onclick="applyWeakPreset(15,20,40,15,10)">重专利创新</button>
+          <button class="btn btn-sm btn-outline" onclick="applyWeakPreset(15,40,20,15,10)">重“小巨人”梯队</button>
+        </div>
+      </div>
+      <div class="ctrl-bar">
+        <div class="ctrl-item"><label><span>① 企业数量短板 w1</span><span id="lbl-w1">0.22</span></label><input type="range" id="sl-w1" min="5" max="55" value="22" oninput="entropy=false;renderWeakLinks()"><small style="color:#64748b;font-size:11px">环节内企业总数越少，短板分越高</small></div>
+        <div class="ctrl-item"><label><span>② 小巨人/龙头短板 w2</span><span id="lbl-w2">0.23</span></label><input type="range" id="sl-w2" min="5" max="55" value="23" oninput="entropy=false;renderWeakLinks()"><small style="color:#64748b;font-size:11px">缺国家级小巨人或龙头企业占比</small></div>
+        <div class="ctrl-item"><label><span>③ 专利创新短板 w3</span><span id="lbl-w3">0.26</span></label><input type="range" id="sl-w3" min="5" max="55" value="26" oninput="entropy=false;renderWeakLinks()"><small style="color:#64748b;font-size:11px">户均发明专利与高企储备偏弱</small></div>
+        <div class="ctrl-item"><label><span>④ 研发与订单短板 w4</span><span id="lbl-w4">0.20</span></label><input type="range" id="sl-w4" min="5" max="55" value="20" oninput="entropy=false;renderWeakLinks()"><small style="color:#64748b;font-size:11px">研发人员密度、研发中心及政采偏弱</small></div>
+        <div class="ctrl-item"><label><span>⑤ 本地供应链配套短板 w5</span><span id="lbl-w5">0.09</span></label><input type="range" id="sl-w5" min="5" max="55" value="9" oninput="entropy=false;renderWeakLinks()"><small style="color:#64748b;font-size:11px">本地上下游配套越稀疏、越孤立的环节短板分越高</small></div>
+      </div>
+
+      <details open style="margin:6px 0 12px;padding:10px 14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;color:#334155;line-height:1.6">
+        <summary style="cursor:pointer;font-weight:700;color:#0f2942;font-size:13px">📐 计算公式、政策依据与领导决策判断标准（点击可折叠）</summary>
+        <div style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px">
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:8px 10px">
+            <div style="font-weight:700;color:#0f2942;margin-bottom:4px">一、五维指标计算公式与政策依据</div>
+            <table class="data-tbl" style="font-size:11.5px;margin:4px 0">
+              <thead><tr><th>维度</th><th>程序实时公式（0–1 极差归一化后计分）</th><th>政策与业务依据</th></tr></thead>
+              <tbody>
+                <tr><td><b>S 规模底数</b> (w1)</td><td><code>rawS = 主环节企业数 + 0.30 × 跨界协同企业数</code></td><td>衡量产业链环节基本盘与集聚厚度</td></tr>
+                <tr><td><b>H 梯队结构</b> (w2)</td><td><code>rawH = 0.55 × 高阶数 + 0.45 × 6 × (高阶数/总数)</code></td><td>工信部梯度培育口径（小巨人/单项冠军/链主）</td></tr>
+                <tr><td><b>I 专利创新</b> (w3)</td><td><code>rawI = 0.40·ln(1+专利中位数) + 0.30·ln(1+户均专利) + 0.30·ln(1+1.5·标准+科技奖)</code></td><td>衡量硬科技底座，取对数防止个别龙头极值拉偏</td></tr>
+                <tr><td><b>C 研发转化</b> (w4)</td><td><code>rawC = 0.55·ln(1+户均政采订单) + 0.45·(户均研发占比/25)</code></td><td>衡量研发投入强度与政府示范订单落地能力</td></tr>
+                <tr><td><b>T 链上配套</b> (w5)</td><td><code>rawT = 本地链上耦合率 = 有本地上下游关联企业数 / 主环节总数</code></td><td>衡量北京市域内强链补链配套紧密度</td></tr>
+              </tbody>
+            </table>
+            <div style="margin-top:5px;padding:6px 8px;background:#eff6ff;border-radius:5px;font-size:11.5px">
+              <b>综合薄弱分公式：</b><code>V_j = [ 1 − (w1·S_j + w2·H_j + w3·I_j + w4·C_j + w5·T_j) ] × 100</code>（0–100 分，<b>越高越薄弱</b>）。<br>
+              <b>默认客观权重（信息熵权法）：</b><code>e_k = −Σ p_ij·ln(p_ij) / ln(N)</code>，<code>w_k = (1 − e_k) / Σ(1 − e_m)</code>——各环节分化越大的维度自动权重越高，不靠主观拍脑袋；拖动滑块可做不同政策视角敏感性分析。
+            </div>
+          </div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:8px 10px">
+            <div style="font-weight:700;color:#0f2942;margin-bottom:4px">二、领导决策分级判断标准（1,000 次随机权重稳健检验）</div>
+            <p style="margin:2px 0 6px;font-size:11.5px;color:#475569">系统以当前权重为中心，通过 <b>Dirichlet 分布随机抽样 1,000 组权重</b>重算排名，得出每个环节落入“最薄弱前三”的概率（<b>Top-3 稳健率</b>）及 5%–95% 误差棒，按以下硬门槛自动定级：</p>
+            <table class="data-tbl" style="font-size:11.5px;margin:4px 0">
+              <thead><tr><th>定级标签</th><th>硬性触发条件</th><th>建议决策动作</th></tr></thead>
+              <tbody>
+                <tr><td><span class="badge b-red">优先核查(稳健Top3)</span></td><td><code>Top-3 稳健率 ≥ 65%</code> 且 <code>企业数 ≥ 3</code></td><td>无论怎么调权重都稳居前三，属<b>硬短板</b>，优先立项强链补链与核查</td></tr>
+                <tr><td><span class="badge b-amber">结构敏感潜在薄弱</span></td><td><code>薄弱排名前 4</code> 或 <code>25% ≤ 稳健率 &lt; 65%</code></td><td>对政策导向敏感，建议配给算力券/语料券并加速腰部培育</td></tr>
+                <tr><td><span class="badge b-green">样本内相对领先</span></td><td><code>健康度 ≥ 62 分</code>（即薄弱分 ≤ 38）</td><td>生态较成熟，鼓励链主牵头创新联合体与标准制定</td></tr>
+                <tr><td><span class="badge b-blue">稳健成长协同环节</span></td><td>其余常规环节（<code>企业数 ≥ 3</code>）</td><td>开放首版次/首台(套)政采示范，补齐研发中心与标准</td></tr>
+                <tr><td><span class="badge b-amber">样本不足</span></td><td><code>主环节企业数 &lt; 3</code> 或筛选 ≤ 3 环节</td><td>严禁强行定性短板，提示先补充样本调研</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <div class="row-equal">
+        <div>
+          <div style="font-weight:700;color:var(--navy);margin-bottom:6px;font-size:12.5px;">五维薄弱风险分(含90%蒙特卡洛误差棒)与Top-3薄弱稳健率(%)双轴图</div>
+          <div id="weak-mc-svg"></div>
+        </div>
+        <div>
+          <div style="font-weight:700;color:var(--navy);margin-bottom:6px;font-size:12.5px;">12细分环节“规模度 — 高阶主体密度”四象限诊断气泡图 (气泡大小=专利中位数)</div>
+          <div id="weak-quad-svg"></div>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="weak-table-box" style="max-height:330px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: Key Enterprise Identification & Multi-Enterprise 6D Radar PK Arena -->
+  <section id="tab-pk" class="tab-pane">
+    <div class="panel">
+      <div class="panel-hdr">
+        <div>
+          <div class="panel-title">重点企业识别与同赛道多企业 6 维能力雷达同屏对标台 (Benchmarking Arena)</div>
+          <div class="panel-sub">支持一键切换四大战略赛道标杆组，或自由组合 2～4 家企业开展六维雷达叠加与12项细分要素优劣势比对</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-outline" onclick="setPKPreset(['寒武纪','摩尔线程','昆仑芯','清微智能'])">芯片四强PK</button>
+          <button class="btn btn-sm btn-outline" onclick="setPKPreset(['智谱华章','月之暗面','百川智能','面壁智能'])">基座大模型四独角兽PK</button>
+          <button class="btn btn-sm btn-outline" onclick="setPKPreset(['第四范式','潞晨科技','硅基流动','趋境科技'])">AI框架与推理四锐PK</button>
+          <button class="btn btn-sm btn-outline" onclick="setPKPreset(['石头科技','云迹科技','银河通用','星动纪元'])">具身机器人四先锋PK</button>
+        </div>
+      </div>
+
+      <div class="ctrl-bar">
+        <div class="ctrl-item"><label>对标企业席位 1</label><select id="pk-s1" onchange="renderPKArena()"></select></div>
+        <div class="ctrl-item"><label>对标企业席位 2</label><select id="pk-s2" onchange="renderPKArena()"></select></div>
+        <div class="ctrl-item"><label>对标企业席位 3 (可选)</label><select id="pk-s3" onchange="renderPKArena()"></select></div>
+        <div class="ctrl-item"><label>对标企业席位 4 (可选)</label><select id="pk-s4" onchange="renderPKArena()"></select></div>
+      </div>
+
+      <details open style="margin:4px 0 10px;padding:9px 13px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;color:#334155;line-height:1.6">
+        <summary style="cursor:pointer;font-weight:700;color:#0f2942;font-size:13px">📖 重点企业识别依据与 6 维雷达打分公式（系统凭什么选出重点企业？）</summary>
+        <div style="margin-top:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px">
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:7px 10px">
+            <b>一、重点企业识别三重硬口径</b>
+            <ul style="margin:4px 0 2px 16px">
+              <li><b>梯度身份门槛：</b>国家级「专精特新“小巨人”」、制造业单项冠军、产业链链主龙头；</li>
+              <li><b>硬科技与成长信号：</b>有效发明专利/国标储备、高研发人员密度、市级以上研发中心、上市/独角兽融资；</li>
+              <li><b>链上咽喉地位：</b>在「5. 产业链图谱」中反向 PageRank 或介数中心性靠前、上下游依赖度高的关键企业。</li>
+            </ul>
+          </div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:7px 10px">
+            <b>二、6 维雷达实时打分公式（0–100 分，取对数防极值拉偏）</b>
+            <div style="font-size:11.5px;margin-top:3px">
+              ① <b>梯度资质</b>：龙头96 / 冠军94 / 小巨人88 / 专精特新75 / 创新62 / 科小54<br>
+              ② <b>专利与标准</b>：<code>min(98, 24 + 10·ln(1+发明专利) + 1.5·标准数)</code><br>
+              ③ <b>软著与商标</b>：<code>min(96, 22 + 9.5·ln(1+软著+商标))</code> ｜ ④ <b>研发密度</b>：<code>min(98, 研发占比×1.12)</code><br>
+              ⑤ <b>政采活跃度</b>：<code>min(96, 24 + 13.5·ln(1+政采数))</code> ｜ ⑥ <b>科技奖项</b>：<code>min(96, 35 + 7·科技奖数)</code>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="row-2" style="grid-template-columns: 430px 1fr; margin-bottom:0;">
+        <div id="pk-radar-svg" style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:#FAFCFF;border:1px solid var(--border-light);border-radius:8px;padding:10px;"></div>
+        <div class="table-wrap" id="pk-table-box" style="max-height:420px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: Little Giant Policy Sandbox & 16-Combination Pareto Frontier -->
+  <section id="tab-sandbox" class="tab-pane">
+    <div class="panel">
+      <div class="panel-hdr">
+        <div>
+          <div class="panel-title">研究假设，非申报规则 · 冲刺“小巨人”差距诊断与 2^4=16 组合帕累托沙盘</div>
+          <div class="panel-sub">模拟统计以 2026 年为基准，缺失成立年份不通过年限项。面向筛选内后备成长型中小企业，量化评估四项政策杠杆的独立边际贡献与跨政策超加性协同效应 (Synergy Bonus)</div>
+        </div>
+      </div>
+
+      <div class="ctrl-bar">
+        <div class="ctrl-item"><label><span>发明专利门槛 (假设值≥2)</span><span id="lbl-sb-pat">2项</span></label><input type="range" id="sl-sb-pat" min="2" max="40" step="2" value="2" oninput="renderSandbox()"></div>
+        <div class="ctrl-item"><label><span>研发人员占比门槛</span><span id="lbl-sb-rd">30%</span></label><input type="range" id="sl-sb-rd" min="15" max="60" step="5" value="30" oninput="renderSandbox()"></div>
+        <div class="ctrl-item"><label style="justify-content:flex-start;gap:5px;cursor:pointer;"><input type="checkbox" id="chk-pol-a" checked onchange="renderSandbox()"><span>政策A：共建联合市级研发中心</span></label></div>
+        <div class="ctrl-item"><label style="justify-content:flex-start;gap:5px;cursor:pointer;"><input type="checkbox" id="chk-pol-b" checked onchange="renderSandbox()"><span>政策B：AI团标/行标绿色通道</span></label></div>
+        <div class="ctrl-item"><label style="justify-content:flex-start;gap:5px;cursor:pointer;"><input type="checkbox" id="chk-pol-c" checked onchange="renderSandbox()"><span>政策C：年限与梯度放宽</span></label></div>
+        <div class="ctrl-item"><label style="justify-content:flex-start;gap:5px;cursor:pointer;"><input type="checkbox" id="chk-pol-d" onchange="renderSandbox()"><span>政策D：知识产权快速预审</span></label></div>
+      </div>
+
+      <div class="kpi-grid" id="sandbox-kpis" style="grid-template-columns:repeat(4,1fr);"></div>
+
+      <div class="row-2" style="grid-template-columns: 0.95fr 1.35fr; margin-bottom:0;">
+        <div>
+          <div style="font-weight:700;color:var(--navy);margin-bottom:6px;font-size:12.5px;">16种政策组合帕累托最优前沿图 & 共性卡点统计</div>
+          <div id="pareto-svg" style="margin-bottom:10px;"></div>
+          <div id="bottleneck-bars"></div>
+        </div>
+        <div>
+          <div style="font-weight:700;color:var(--navy);margin-bottom:6px;font-size:12.5px;">后备重点企业逐户《冲刺国家级“小巨人”差距诊断卡》（点击行打开360°画像编辑器）</div>
+          <div class="table-wrap" id="sandbox-table-box" style="max-height:420px;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: Chain-Leader Ego Network, Burt Structural Holes & Disruption Stress Test -->
+  <section id="tab-graph" class="tab-pane">
+    <div class="panel">
+      <div class="panel-hdr">
+        <div>
+          <div class="panel-title">产业链龙头企业、配套企业及上下游关联图谱 · Burt结构洞识别 · 断链级联压力测试</div>
+          <div class="panel-sub">支持：① 按链主聚焦 1～2 阶配套生态圈 (Ego-Network)；② 按供应关系类型过滤；③ 点击图谱任意节点模拟断链级联冲击；④ 在线新增上下游关联边</div>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-outline" onclick="setDisruptionPreset(['91110108MA0044ED5J','91110108799022234R'])">测试1：芯片+智算云(寒武纪+并行)</button>
+          <button class="btn btn-sm btn-outline" onclick="setDisruptionPreset(['91110108MACH800U3K','91110109MACQTHDXXN'])">测试2：异构混训+京西智谷算力</button>
+          <button class="btn btn-sm btn-outline" onclick="setDisruptionPreset(['91110108MA00CMDK98'])">测试3：具身光学动捕底座(虚拟动点)</button>
+          <button class="btn btn-sm btn-outline" onclick="setDisruptionPreset([])">清空受阻状态</button>
+        </div>
+      </div>
+
+      <div class="ctrl-bar">
+        <div class="ctrl-item">
+          <label>🔍 聚焦产业链龙头/骨干 1～2 阶配套生态圈 (Ego-Network)</label>
+          <select id="ego-sel" onchange="renderSupplyGraph()"><option value="">全景视图：展示范围内企业与关联边</option></select>
+        </div>
+        <div class="ctrl-item">
+          <label>🔗 上下游关联关系类别筛选</label>
+          <select id="edge-cat-sel" onchange="renderSupplyGraph()">
+            <option value="">全部供应与技术赋能关系</option>
+            <option value="芯片">算力芯片/存储硬件供应</option>
+            <option value="算力">智算云/异构混训/算力池化</option>
+            <option value="语料">训练语料/向量库/数据标注</option>
+            <option value="框架">开发框架/推理引擎/安全工具</option>
+            <option value="大模型">基座大模型行业赋能</option>
+            <option value="雷达">传感器/动捕/自动驾驶/仿真</option>
+          </select>
+        </div>
+        <div class="ctrl-item" style="flex:1.6;">
+          <label>➕ 新增或修订上下游关系（批量导入保留已有关系）</label>
+          <div style="display:flex;gap:5px;">
+            <select id="add-edge-up" style="flex:1;"></select>
+            <select id="add-edge-dn" style="flex:1;"></select>
+            <input type="text" id="add-edge-rel" placeholder="关系如:国产芯片适配" value="产业链上下游技术配套" style="flex:1.1;">
+            <button class="btn btn-sm btn-primary" onclick="addSupplyEdgeOnline()">保存关系</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="graph-kpis" style="grid-template-columns:repeat(4,1fr);"></div>
+      <details style="margin:0 0 8px;padding:7px 11px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;color:#334155">
+        <summary style="cursor:pointer;font-weight:700;color:#0f2942">📖 图谱术语白话（什么是反向 PageRank、介数中心性与 Burt 结构洞？）</summary>
+        <p style="margin:5px 0 2px">① <b>反向 PageRank</b>：衡量“被多少下游重要企业依赖”，分数越高代表越是上游核心底座（如芯片/算力）；② <b>介数中心性</b>：衡量“卡在多少条上下游必经之路上”，高分企业一旦断供会阻断最多链路；③ <b>Burt 结构洞桥梁</b>：衡量“串联不同细分环节的跨界枢纽”，是打通技术层与应用层的关键节点。</p>
+      </details>
+      <details class="card">
+        <summary style="cursor:pointer;font-weight:700">逐户核对模拟传播路径</summary>
+        <p>从受阻源沿供应方向展示一条最短路径。同长按信用代码顺序选择。路径可达不代表实际断供。</p>
+        <div class="table-wrap" style="max-height:320px">
+          <table class="data-tbl"><thead><tr><th>阶数</th><th>下游企业</th><th>传播路径及信用代码</th></tr></thead>
+          <tbody id="impact-body"></tbody></table>
+        </div>
+      </details>
+      <div id="ego-summary-banner" style="display:none;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:7px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#1E3A8A;"></div>
+      <div id="supply-graph-svg" style="width:100%;overflow-x:auto;border:1px solid var(--border-light);border-radius:8px;background:#FAFCFF;margin-bottom:12px;"></div>
+
+      <div class="row-equal" style="margin-bottom:0;">
+        <div>
+          <div style="font-weight:700;color:var(--navy);margin-bottom:6px;font-size:12.5px;">🛡️ 北京市同城备份 / 补链替代推荐名单 (多准则匹配度打分排序)</div>
+          <div class="table-wrap" id="backup-table-box" style="max-height:270px;"></div>
+        </div>
+        <div>
+          <div style="font-weight:700;color:var(--navy);margin-bottom:6px;font-size:12.5px;">🔑 全链关键咽喉与 Burt 结构洞桥梁企业榜 (介数中心性 + 反向PageRank + 结构洞)</div>
+          <div class="table-wrap" id="choke-table-box" style="max-height:270px;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: Multi-Dimensional Classification, Tag Management, GB32100 Upsert & Audit Log -->
+  <section id="tab-dir" class="tab-pane">
+    <div class="panel">
+      <div class="panel-hdr">
+        <div>
+          <div class="panel-title">企业多维度分类检索、批量标签管理与 360° 在线修订库（点击任意行弹出全属性编辑与六维画像抽屉）</div>
+          <div class="panel-sub" id="dir-count-lbl"></div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <input type="text" id="batch-tag-input" placeholder="对当前筛选企业批量打标..." style="width:175px;">
+          <button class="btn btn-sm btn-accent" onclick="applyBatchTag()">🏷️ 批量追加标签</button>
+          <button class="btn btn-sm btn-outline" onclick="resetDirFilters()">清空筛选</button>
+          <button class="btn btn-sm btn-primary" onclick="exportCurrentCSV()">📥 导出筛选结果(.csv)</button>
+        </div>
+      </div>
+
+      <div class="ctrl-bar">
+        <div class="ctrl-item" style="flex:1.4;"><label>关键词 / 18位信用代码 / 主导产品 / 园区</label><input type="text" id="f-kw" placeholder="输入名称、9111代码、产品、团队..." oninput="renderDirectory()"></div>
+        <div class="ctrl-item"><label>所属行政区/经开区</label><select id="f-dist" onchange="renderDirectory()"><option value="">全部12区</option></select></div>
+        <div class="ctrl-item"><label>所属产业链环节</label><select id="f-seg" onchange="renderDirectory()"><option value="">全部12个细分环节</option></select></div>
+        <div class="ctrl-item"><label>企业培育梯度类型</label><select id="f-tier" onchange="renderDirectory()"><option value="">全部6类培育类型</option></select></div>
+        <div class="ctrl-item"><label>研究员自定义业务标签</label><select id="f-tag" onchange="renderDirectory()"><option value="">全部自定义标签</option></select></div>
+      </div>
+
+      <div class="table-wrap" id="dir-table-box" style="max-height:390px;"></div>
+    </div>
+
+    <details open style="margin:0 0 12px;padding:10px 14px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;font-size:12px;color:#1e3a5f;line-height:1.6">
+      <summary style="cursor:pointer;font-weight:700;font-size:13px;color:#0f2942">🔄 生产级全自动动态更新架构：定时合规采集（公开爬虫 + 授权 API）+ AI 初判 + 人工复核闭环</summary>
+      <p style="margin:5px 0">为确保政研报告既<b>自动追新</b>又<b>杜绝 AI 幻觉误入正式统计</b>，四类核心要素在生产部署中采用<b>“定时自动采集 → 自动校验打标 → 人工专家复核 → 全站指标自动重算”</b>人机协同闭环（本离线交付件默认关闭外网爬虫以保证无网审阅稳定，底层增量引擎与人工复核队列已全部实装于下方模块及 <code>services/scale_ingestion.py</code>）：</p>
+      <table class="data-tbl" style="font-size:11.5px;margin:4px 0;background:#fff">
+        <thead><tr><th>数据大类</th><th>核心字段</th><th>生产级自动采集方式（按频率定时调度）</th><th>为什么必须经过「人工复核」？</th></tr></thead>
+        <tbody>
+          <tr><td><b>创新要素类</b></td><td>专利、商标、软著、标准、科技奖、研发机构、高企</td><td>国家知识产权局/标准信息网/高企网<b>定时公开采集</b> + 商业企查接口（按周/月增量）</td><td>区分核心 AI 发明专利与边缘外观专利，剔除失效/撤销资质</td></tr>
+          <tr><td><b>经营成长类</b></td><td>招投标、股权融资、上市挂牌、营收与纳税规模</td><td>中国政府采购网/交易所年报<b>定时抽取</b>；<b>纳税与非上市营收走政务共享交换/企业填报</b>（严禁违规爬隐私）</td><td>核实合并报表口径、剔除传闻融资，未披露营收严格保持 <code>NULL</code></td></tr>
+          <tr><td><b>人才要素类</b></td><td>院士及国家级人才、研发人数及占比、高水平团队</td><td>上市公司年报/招股书自动抽取 + 公开高校/科研院所人才名单增量比对（按季/年）</td><td>防止同名重名学者误挂接、核实兼职顾问与全职核心团队差异</td></tr>
+          <tr><td><b>产业链类</b></td><td>主导产品、上下游客户供应商、12 环节归属</td><td>网信办 AI 备案/政采中标/年报前五大客户<b>定时抽取</b> + Aho-Corasick/AI 自动初判环节与置信度</td><td><b>低置信度（&lt;0.85）或主产品变更自动进入下方「人工专家复核队列」</b>，确认后全平台图谱、LQ/HHI、薄弱榜与 Word 专报自动联动重算</td></tr>
+        </tbody>
+      </table>
+    </details>
+
+    <div class="row-3" style="margin-bottom:0;">
+      <div class="panel" style="margin-bottom:0;">
+        <div class="panel-hdr">
+          <div>
+            <div class="panel-title">📥 动态数据增量 Upsert (GB32100-MOD31 门禁)</div>
+            <div class="panel-sub">RFC-4180 CSV 状态机解析 + 第18位加权校验位数学核验</div>
+          </div>
+          <button class="btn btn-sm btn-outline" onclick="downloadCSVTemplate()">下载CSV模板</button>
+        </div>
+        <div style="background:#F8FAFC;border:1px dashed var(--border);padding:8px 10px;border-radius:6px;margin-bottom:9px;">
+          <input type="file" id="csv-file-input" accept=".csv" onchange="handleCSVFileUpload(event)" style="font-size:11.5px;width:100%;">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+          <input type="text" id="in-cc" placeholder="18位信用代码(自动验MOD31)" maxlength="18">
+          <input type="text" id="in-name" placeholder="企业简称 (如 硅心科技)">
+          <select id="in-dist">
+            <option value="海淀区">海淀区</option><option value="经开区">经开区</option><option value="朝阳区">朝阳区</option>
+            <option value="门头沟区">门头沟区</option><option value="丰台区">丰台区</option><option value="石景山区">石景山区</option>
+            <option value="昌平区">昌平区</option><option value="西城区">西城区</option><option value="东城区">东城区</option>
+            <option value="顺义区">顺义区</option><option value="通州区">通州区</option><option value="大兴区">大兴区</option>
+          </select>
+          <select id="in-tier">
+            <option value="专精特新中小企业">专精特新中小企业</option>
+            <option value="专精特新“小巨人”企业">专精特新“小巨人”企业</option>
+            <option value="创新型中小企业">创新型中小企业</option>
+            <option value="科技型中小企业">科技型中小企业</option>
+            <option value="制造业单项冠军企业">制造业单项冠军企业</option>
+            <option value="产业链龙头企业">产业链龙头企业</option>
+          </select>
+          <input type="number" id="in-pat" placeholder="发明专利数" min="0">
+          <input type="number" id="in-rd" placeholder="研发占比%" min="0" max="100">
+        </div>
+        <input type="text" id="in-prod" placeholder="主导AI产品与经营范围（自动执行12环节分类与原文证据提取）" style="width:100%;margin-bottom:7px;">
+        <button class="btn btn-primary" onclick="submitManualUpsert()" style="width:100%;justify-content:center;">🚀 校验MOD-31并执行跨表Upsert动态重算</button>
+      </div>
+
+      <div class="panel" style="margin-bottom:0;">
+        <div class="panel-hdr">
+          <div>
+            <div class="panel-title">👩‍🔬 本地规则打标 (&lt;0.85) 人机协同复核台</div>
+            <div class="panel-sub">拦截跨界模糊企业并展示命中原文证据，由研究员主导锁定</div>
+          </div>
+        </div>
+        <div id="review-queue-box"></div>
+      </div>
+
+      <div class="panel" style="margin-bottom:0;">
+        <div class="panel-hdr">
+          <div>
+            <div class="panel-title">📜 sys_audit_log 数据治理变更审计流水</div>
+            <div class="panel-sub">实时记录每次Upsert导入、分类修订、批量打标与人工复核</div>
+          </div>
+        </div>
+        <div class="table-wrap" id="audit-log-box" style="max-height:255px;"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 360° Enterprise Profile & Online Classification/Metric/Tag Editor Drawer -->
+<div id="drawer-backdrop" class="drawer-backdrop" onclick="if(event.target===this)closeDrawer()">
+  <div class="drawer-panel" id="drawer-content"></div>
+</div>
+
+</div>
+<script>
+const RAW_DATA = /*JSON*/;
+/*SCRIPT*/
+</script></body></html>

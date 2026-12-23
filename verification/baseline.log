@@ -1,0 +1,16 @@
+test_01_125_enterprises_and_12_districts (test_platform_v4.TestCAICTPlatformV4Complete.test_01_125_enterprises_and_12_districts) ... ok
+test_02_all_125_pass_gb32100_mod31 (test_platform_v4.TestCAICTPlatformV4Complete.test_02_all_125_pass_gb32100_mod31) ... ok
+test_03_gb32100_rejects_invalid_checksum (test_platform_v4.TestCAICTPlatformV4Complete.test_03_gb32100_rejects_invalid_checksum) ... ok
+test_04_monotonic_positive_pyramid_funnel (test_platform_v4.TestCAICTPlatformV4Complete.test_04_monotonic_positive_pyramid_funnel) ... ok
+test_05_dual_scope_isolation (test_platform_v4.TestCAICTPlatformV4Complete.test_05_dual_scope_isolation) ... ok
+test_06_spatial_lq_and_hhi (test_platform_v4.TestCAICTPlatformV4Complete.test_06_spatial_lq_and_hhi) ... ok
+test_07_blas_monte_carlo_weak_links (test_platform_v4.TestCAICTPlatformV4Complete.test_07_blas_monte_carlo_weak_links) ... ok
+test_08_network_ego_structural_holes_and_stress_test (test_platform_v4.TestCAICTPlatformV4Complete.test_08_network_ego_structural_holes_and_stress_test) ... ok
+test_09_policy_16_combinations_pareto_synergy (test_platform_v4.TestCAICTPlatformV4Complete.test_09_policy_16_combinations_pareto_synergy) ... ok
+test_10_online_classification_tag_metric_dynamic_recalc (test_platform_v4.TestCAICTPlatformV4Complete.test_10_online_classification_tag_metric_dynamic_recalc) ... ok
+test_11_rfc4180_and_batch_upsert_with_hitl_review (test_platform_v4.TestCAICTPlatformV4Complete.test_11_rfc4180_and_batch_upsert_with_hitl_review) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.321s
+
+OK

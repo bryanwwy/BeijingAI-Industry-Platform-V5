@@ -1,0 +1,70 @@
+name: Scheduled Public Crawl & Human-Review Sync
+
+# Fork-and-use workflow:
+# 1. Fork this repository and enable GitHub Actions + GitHub Pages (root/standalone_web).
+# 2. Every Monday 02:00 UTC (or manual trigger), this job politely crawls official public sources
+#    and writes newly discovered items into `data/review_queue.json`.
+# 3. It opens a Pull Request for HUMAN REVIEW (never silently corrupting `main`).
+# 4. Once you approve items (`python -m services.live_collector --approve <item_id>`) and push to `main`,
+#    `data/live_sync_feed.json` updates immediately so every viewer connected to your GitHub Raw/Pages URL
+#    syncs your changes automatically!
+
+on:
+  schedule:
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+    inputs:
+      custom_url:
+        description: "可选：额外采集指定公开 URL (HTML/JSON/CSV)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  crawl-and-queue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run polite public-source collector
+        run: |
+          if [ -n "${{ github.event.inputs.custom_url }}" ]; then
+            python -m services.live_collector --url "${{ github.event.inputs.custom_url }}"
+          else
+            python -m services.live_collector --crawl
+          fi
+
+      - name: Rebuild standalone HTML & run verification tests
+        run: |
+          python scripts/build_standalone_html.py
+          python -m unittest discover -s tests -p "test_live_collector_and_sync.py"
+
+      - name: Open Human-Review Pull Request if new items found
+        run: |
+          if git diff --quiet data/review_queue.json data/collector_state.json; then
+            echo "No new crawled items detected."
+            exit 0
+          fi
+          BRANCH="auto-crawl/$(date -u +%Y%m%d-%H%M)"
+          git config user.name "BeijingAI-Collector-Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add data/review_queue.json data/collector_state.json
+          git commit -m "chore(crawl): enqueue newly discovered public announcements for human review"
+          git push origin "$BRANCH"
+          gh pr create \
+            --title "【待人工审核】定时公开采集新增线索 ($(date -u +%Y-%m-%d))" \
+            --body "本 PR 由定时采集任务自动生成。请人工核对 \`data/review_queue.json\`，确认无误后执行 \`python -m services.live_collector --approve <item_id>\` 发布到 \`data/live_sync_feed.json\`，所有同步客户端将自动拉取更新。" \
+            --base main \
+            --head "$BRANCH"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
