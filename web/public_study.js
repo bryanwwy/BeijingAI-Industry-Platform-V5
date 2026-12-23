@@ -353,6 +353,50 @@ function buildPublicLifecycle(r,six,rHist,fEvs,pLinks,segName){
     url:r.proof_url});
   return evs;
 }
+const GB2260_BJ={"110000":"北京市市级登记","110101":"北京市东城区","110102":"北京市西城区","110105":"北京市朝阳区","110106":"北京市丰台区","110107":"北京市石景山区","110108":"北京市海淀区","110109":"北京市门头沟区","110111":"北京市房山区","110112":"北京市通州区","110113":"北京市顺义区","110114":"北京市昌平区","110115":"北京市大兴区","110116":"北京市怀柔区","110117":"北京市平谷区","110118":"北京市密云区","110119":"北京市延庆区","110302":"北京经开区(原码)","110400":"北京经济技术开发区"};
+function decodeRegArea(cc){const c=String(cc||"").slice(2,8);return GB2260_BJ[c]?`${c}（${GB2260_BJ[c]}）`:c}
+function exportProfile360Docx(cc){
+  const r=DB.publicRows.find(x=>x.credit_code===cc);
+  if(!r||typeof enterpriseBriefWordFile!=="function")return;
+  const six=(typeof PUBLIC_SIXDIM!=="undefined"&&PUBLIC_SIXDIM[cc])||null;
+  const basis=areaBasis(r), segName=SEGMENT_KEYWORDS[r.segment_code].name, layer=SEGMENT_KEYWORDS[r.segment_code].layer;
+  const rHist=(typeof ROSTER!=="undefined"?ROSTER.rows.filter(x=>x[3]===cc).map(([b,n,,,area])=>{const m=ROSTER.batches[b-1];return {title:m.title,day:m.day,serial:n,areaType:m.area,area,url:m.url}}).sort((a,b)=>sortDateKey(a.day).localeCompare(sortDateKey(b.day))):[]);
+  const fEvs=(typeof FILINGS!=="undefined"?FILINGS.events.filter(e=>e[5]===r.enterprise_name).map(e=>({kind:e[3],product:e[4],no:e[6],date:e[7],page:e[1],url:(FILINGS.annex[e[0]-1]?.url||"")+"#page="+e[1]})).sort((a,b)=>sortDateKey(a.date).localeCompare(sortDateKey(b.date))):[]);
+  const pLinks=PUBLIC_PARTNERS.filter(p=>p.left===cc||p.right===cc);
+  const lifecycle=buildPublicLifecycle(r,six,rHist,fEvs,pLinks,segName);
+  const fmt=(v,u="")=>v==null?"未公开披露 (NULL)":`${v}${u}`;
+  const blocks=[
+    ["一、企业全生命周期成长时间轴（从创立申报至今）",lifecycle.map((ev,i)=>`${i+1}. [${ev.stage}] ${ev.date} · ${ev.title} — ${ev.detail}`)],
+    ["二、六维全景档案摘要",[
+      `① 资质认定：${r.qualifications.join("、")}（来源：${r.identity_basis} / ${r.period}；经信局 14 批次命中 ${rHist.length} 条）${six?"；明细："+six.qual_detail:""}`,
+      `② 基础登记：统一社会信用代码 ${cc}；归属区域 ${r.district}（${basis}）；登记机关区划码 ${decodeRegArea(cc)}${six?`；成立日期 ${six.founded_date||"待核"}；上市状态 ${six.listing_status}（${six.stock_code}）`:""}`,
+      `③ 创新要素与备案：主导 AI 产品「${r.product}」（证据：${r.proof_kind}）；国家网信办同全称备案 ${fEvs.length} 条${six?`；高企 ${six.high_tech_status}；发明专利 ${fmt(six.invention_patents," 项")}；研发投入 ${fmt(six.rd_expense_wan," 万元")}`:"；公开专利/研发投入未披露 (NULL)"}`,
+      `④ 经营成长与边界：${six?`披露周期 ${six.report_period}；公开营收 ${fmt(six.revenue_yi," 亿元")}；资本进展 ${six.financing_round||"未公开披露"}`:"非上市/未公开财报主体，公开营收严格留空 (NULL)，严禁推造"}`,
+      `⑤ 人才要素：${six?`研发人数 ${fmt(six.rd_headcount," 人")}；研发占比 ${fmt(six.rd_ratio_pct,"%")}；团队特征 ${six.talent_note||"未披露"}`:"研发人数与占比未公开披露 (NULL)"}`,
+      `⑥ 产业链定位与合作：${layer} · ${segName}（${r.segment_code}）；已核实名上下游合作 ${pLinks.length} 项${six?"；定位备注："+six.chain_role_note:""}`
+    ]],
+    ["三、历次经信局认定与网信办备案明细",[
+      ...(rHist.length?rHist.map(x=>`[经信局认定] ${x.day} · ${x.title} #${x.serial}（${x.areaType}：${x.area}）`):["[经信局认定] 经定期报告入库，未列于 14 份专精特新附件中"]),
+      ...(fEvs.length?fEvs.map(x=>`[网信办${x.kind}] ${x.date} · ${x.product}（编号 ${x.no}，P.${x.page}）`):["[网信办备案] 暂无同全称公开生成式 AI 备案/登记记录"]),
+      ...(pLinks.length?pLinks.map(p=>`[实名合作] ${p.date} · ${p.left===cc?p.right_name:p.left_name}（${p.category}）：${p.detail}`):[])
+    ]],
+    ["四、权威公开溯源链接与研究标注",[
+      `身份依据原文：${r.source}`,
+      `AI 关联依据原文：${r.proof_url}`,
+      `原文页码/定位：${r.proof_locator}`,
+      `核验口径备注：${r.note}`,
+      `当前研究员自定义标签：${r.tags||"（未添加）"}`
+    ]]
+  ];
+  const blob=enterpriseBriefWordFile(
+    `一企一档 360° 全景调研简报 · ${r.enterprise_name}`,
+    `统一社会信用代码：${cc} ｜ 区域：${r.district}（${basis}） ｜ 环节：${layer}·${segName} ｜ 数据红线：未公开字段严禁估算`,
+    blocks
+  );
+  const safeName=r.enterprise_name.replace(/[\\/:*?"<>|]/g,"_");
+  download(blob,`${safeName}_360全景调研简报.docx`);
+  return blob;
+}
 function openProfile360(cc,keepTab){
   const r=DB.publicRows.find(x=>x.credit_code===cc);
   if(!r||!$("profile-360-panel"))return;
@@ -392,7 +436,7 @@ function openProfile360(cc,keepTab){
     ${renderTimeline(lifecycle)}`;
   const sixGrid=`${lifeStrip}<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:10px 0">
     ${card("① 资质认定",`披露身份：${r.qualifications.map(q=>`<span class="tag-chip">${q}</span>`).join("")}<br>身份来源：${escapeText(r.identity_basis)}（${escapeText(r.period)}）<br>经信局 14 批次命中：<b>${rHist.length}</b> 条${six?"<br>资质明细："+escapeText(six.qual_detail):""}`)}
-    ${card("② 基础登记与区划口径",`统一社会信用代码：<code>${cc}</code><br>归属区域：<b>${escapeText(r.district)}</b>（${escapeText(basis)}）<br>登记机关区划码（第3–8位）：<code>${cc.slice(2,8)}</code>${six?`<br>成立日期：${escapeText(six.founded_date||"待核")} ｜ 上市状态：${escapeText(six.listing_status)}（${escapeText(six.stock_code)}）`:"<br>成立/股本：可点击「原始溯源」核查工商或公告原文"}`)}
+    ${card("② 基础登记与区划口径",`统一社会信用代码：<code>${cc}</code><br>归属区域：<b>${escapeText(r.district)}</b>（${escapeText(basis)}）<br>登记机关行政区（第3–8位）：<code>${escapeText(decodeRegArea(cc))}</code>${six?`<br>成立日期：${escapeText(six.founded_date||"待核")} ｜ 上市状态：${escapeText(six.listing_status)}（${escapeText(six.stock_code)}）`:"<br>成立/股本：可点击「原始溯源」核查工商或公告原文"}`)}
     ${card("③ 创新要素与 AI 备案",`主导 AI 产品：<b>${escapeText(r.product)}</b><br>AI 证据强度：${escapeText(r.proof_kind)} ｜ 国家网信办同全称备案：<b>${fEvs.length}</b> 条${six?`<br>高企资格：${escapeText(six.high_tech_status)} ｜ 发明专利：${escapeText(fmt(six.invention_patents," 项"))}<br>研发投入：${escapeText(fmt(six.rd_expense_wan," 万元"))}`:"<br>专利/研发投入：暂无公开年报归集（未公开披露 NULL）"}`)}
     ${card("④ 经营成长与披露边界",six?`披露周期：${escapeText(six.report_period)}<br>公开营收：<b>${escapeText(fmt(six.revenue_yi," 亿元"))}</b><br>资本/融资进展：${escapeText(six.financing_round||"未公开披露")}<br><a href="${escapeText(six.source_url)}" target="_blank" rel="noopener noreferrer">核验财报/公告原文 ↗</a>`:"该企业为非上市或未公开财报主体。<br><b>公开营收：未公开披露 (NULL)</b>（严禁估算或填 0）。<br>可在「模拟研究」区查看同行业方法演示。")}
     ${card("⑤ 人才要素",six?`研发人员数：${escapeText(fmt(six.rd_headcount," 人"))}<br>研发人员占比：${escapeText(fmt(six.rd_ratio_pct,"%"))}<br>核心团队特征：${escapeText(six.talent_note||"未公开披露")}`:"研发人数 / 占比：未公开披露 (NULL)。<br>暂仅对年报/招股书明确披露的 16 家主体归集人才量化数据。")}
@@ -431,6 +475,7 @@ function openProfile360(cc,keepTab){
       <select aria-label="切换企业360画像" style="max-width:220px" onchange="openProfile360(this.value,p360ActiveTab)">${selectorOpts}</select>
       <button class="btn btn-outline" onclick="stepProfile360(-1)">← 上一家</button>
       <button class="btn btn-outline" onclick="stepProfile360(1)">下一家 →</button>
+      <button class="btn btn-primary" onclick="exportProfile360Docx('${cc}')">📄 导出 360° 简报(.docx)</button>
       <button class="btn btn-primary" onclick="starPub('${cc}')">⭐ 关注并调权</button>
       <button class="btn btn-outline" onclick="closeProfile360()">关闭画像</button>
     </div></div>

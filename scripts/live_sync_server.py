@@ -1,16 +1,14 @@
-"""Fork-and-run Live Crawling + Human Review + Real-Time Multi-Client Sync Server.
+"""Fork-and-run Live Crawling + Multi-User RBAC Human Review + Real-Time Sync Server.
 
 Usage:
     python scripts/live_sync_server.py --host 0.0.0.0 --port 8765
     python scripts/live_sync_server.py --port 8765 --interval 3600   # auto-crawl every hour
 
-How "我这边更新，他那边同步" works:
-- Open http://<your-host>:8765/ on both your machine and any reviewer's/leader's browser
-  (or keep the standalone HTML offline file and paste http://<your-host>:8765/api/v1/sync/feed
-  or your GitHub Raw/Pages `data/live_sync_feed.json` URL into 「实时采集与同步」).
-- When you run a crawl and click「审核通过并全端同步发布」, the server increments `feed_version`,
-  persists `data/live_sync_feed.json`, and broadcasts a real-time SSE event to every connected
-  browser so their charts, LQ/HHI, weakness rankings, and 360° profiles refresh automatically.
+4-Level Role-Based Access Control (RBAC):
+- `viewer`     (领导只读)   : view platform, sync feed, read shared annotations (no writes)
+- `researcher` (研究员)     : view + save shared annotations & industry overrides (SSE live broadcast)
+- `reviewer`   (专家审核员) : researcher + approve/reject pending crawled items -> publish to all clients
+- `admin`      (系统管理员) : full access (trigger live crawl, Gov CSV import, approve/reject, audit log)
 """
 
 from __future__ import annotations
@@ -30,9 +28,27 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from services.live_collector import DEFAULT_FEED_PATH, DEFAULT_QUEUE_PATH, DEFAULT_STATE_PATH, LiveSyncRepository
+from services.data_connectors import GovExchangeCSVConnector
+from services.live_collector import (
+    DEFAULT_FEED_PATH,
+    DEFAULT_QUEUE_PATH,
+    DEFAULT_STATE_PATH,
+    LiveSyncRepository,
+    _atomic_write_json,
+    _read_json,
+    utc_now_iso,
+)
 
 HTML_PATH = ROOT / "standalone_web" / "北京AI企业画像_V5.html"
+DEFAULT_COLLAB_PATH = ROOT / "data" / "shared_annotations.json"
+
+ROLE_LEVEL = {"viewer": 1, "researcher": 2, "reviewer": 3, "admin": 4}
+ROLE_LABEL = {
+    "viewer": "领导只读",
+    "researcher": "研究员",
+    "reviewer": "专家审核员",
+    "admin": "系统管理员",
+}
 
 
 class SSEBroker:
@@ -69,7 +85,7 @@ class SSEBroker:
 
 
 class LiveSyncApp:
-    """Transport-agnostic request router for live crawling, human review, and sync."""
+    """Transport-agnostic multi-user RBAC request router for live crawling, review, and sync."""
 
     def __init__(
         self,
@@ -77,14 +93,38 @@ class LiveSyncApp:
         broker: SSEBroker,
         *,
         html_path: Path = HTML_PATH,
+        collab_path: Path | None = None,
         fetcher: Any = None,
     ) -> None:
         self.repo = repo
         self.broker = broker
         self.html_path = html_path
+        self.collab_path = collab_path or (repo.feed_path.parent / "shared_annotations.json")
         self.fetcher = fetcher
+        self._collab_lock = threading.RLock()
+        self._csv_connector = GovExchangeCSVConnector()
+        if not self.collab_path.exists():
+            _atomic_write_json(
+                self.collab_path,
+                {"version": 1, "updated_at": utc_now_iso(), "annotations": {}, "industry_overrides": {}, "audit": []},
+            )
 
-    def handle_get(self, raw_path: str) -> tuple[int, str, bytes]:
+    def _get_collab(self) -> dict[str, Any]:
+        with self._collab_lock:
+            return _read_json(
+                self.collab_path,
+                {"version": 1, "updated_at": utc_now_iso(), "annotations": {}, "industry_overrides": {}, "audit": []},
+            )
+
+    def _check_role(self, role: str, min_role: str) -> tuple[bool, str]:
+        r = (role or "admin").strip().lower()
+        if r not in ROLE_LEVEL:
+            return False, f"非法角色: {role}"
+        if ROLE_LEVEL[r] < ROLE_LEVEL[min_role]:
+            return False, f"权限不足：当前角色【{ROLE_LABEL[r]}】无权执行该操作（需要【{ROLE_LABEL[min_role]}】及以上权限）"
+        return True, r
+
+    def handle_get(self, raw_path: str, *, role: str = "viewer") -> tuple[int, str, bytes]:
         parsed = urlparse(raw_path)
         path = parsed.path
         if path in ("/", "/index.html"):
@@ -92,9 +132,18 @@ class LiveSyncApp:
                 return self._json(404, {"error": "HTML 未构建，请先运行 python scripts/build_standalone_html.py"})
             return 200, "text/html; charset=utf-8", self.html_path.read_bytes()
         if path == "/api/v1/sync/status":
-            return self._json(200, self.repo.get_status())
+            st = self.repo.get_status()
+            st["collab_version"] = self._get_collab().get("version", 1)
+            st["roles"] = ROLE_LABEL
+            return self._json(200, st)
         if path == "/api/v1/sync/feed":
-            return self._json(200, self.repo.get_feed())
+            feed = self.repo.get_feed()
+            collab = self._get_collab()
+            feed["shared_annotations"] = collab.get("annotations", {})
+            feed["industry_overrides"] = collab.get("industry_overrides", {})
+            return self._json(200, feed)
+        if path == "/api/v1/annotations":
+            return self._json(200, self._get_collab())
         if path == "/api/v1/review/queue":
             qs = parse_qs(parsed.query)
             status_filter = qs.get("status", [None])[0]
@@ -107,9 +156,72 @@ class LiveSyncApp:
             )
         return self._json(404, {"error": f"Unknown route: {path}"})
 
-    def handle_post(self, raw_path: str, body: dict[str, Any]) -> tuple[int, str, bytes]:
+    def handle_post(
+        self,
+        raw_path: str,
+        body: dict[str, Any],
+        *,
+        role: str = "admin",
+        user: str = "研究员",
+    ) -> tuple[int, str, bytes]:
         path = urlparse(raw_path).path
+
+        if path == "/api/v1/annotations":
+            ok, res_role = self._check_role(role, "researcher")
+            if not ok:
+                return self._json(403, {"error": res_role})
+            cc = str(body.get("credit_code") or "").strip().upper()
+            if not cc:
+                return self._json(400, {"error": "缺少 credit_code"})
+            with self._collab_lock:
+                data = self._get_collab()
+                data["version"] = int(data.get("version", 1)) + 1
+                data["updated_at"] = utc_now_iso()
+                if "tags" in body or "segment_code" in body:
+                    data.setdefault("annotations", {})[cc] = {
+                        "tags": str(body.get("tags") or "").strip(),
+                        "segment_code": str(body.get("segment_code") or "").strip(),
+                        "updated_by": user,
+                        "role": res_role,
+                        "updated_at": data["updated_at"],
+                    }
+                if body.get("industry"):
+                    data.setdefault("industry_overrides", {})[cc] = str(body["industry"]).strip()
+                data.setdefault("audit", []).insert(
+                    0,
+                    {"at": data["updated_at"], "user": user, "role": res_role, "credit_code": cc, "action": "ANNOTATE"},
+                )
+                data["audit"] = data["audit"][:200]
+                _atomic_write_json(self.collab_path, data)
+            self.broker.broadcast("annotation_updated", {"credit_code": cc, "user": user, "version": data["version"]})
+            return self._json(200, {"ok": True, "collab_version": data["version"], "credit_code": cc})
+
+        if path == "/api/v1/connectors/gov-csv":
+            ok, res_role = self._check_role(role, "admin")
+            if not ok:
+                return self._json(403, {"error": res_role})
+            csv_text = str(body.get("csv_text") or "")
+            if not csv_text.strip():
+                return self._json(400, {"error": "缺少 csv_text"})
+            out = self._csv_connector.ingest_csv_text(
+                csv_text,
+                repo=self.repo,
+                source_label=str(body.get("source_label") or "政务共享交换CSV导入"),
+            )
+            if out["industry_updates"]:
+                with self._collab_lock:
+                    data = self._get_collab()
+                    data["version"] = int(data.get("version", 1)) + 1
+                    data["updated_at"] = utc_now_iso()
+                    data.setdefault("industry_overrides", {}).update(out["industry_updates"])
+                    _atomic_write_json(self.collab_path, data)
+                self.broker.broadcast("feed_updated", {"source": "gov_csv", "industry_mapped": out["industry_mapped_count"]})
+            return self._json(200, out)
+
         if path == "/api/v1/crawl/run":
+            ok, res_role = self._check_role(role, "admin")
+            if not ok:
+                return self._json(403, {"error": res_role})
             summary = self.repo.crawl_sources(
                 custom_url=body.get("url") or None,
                 custom_kind=body.get("kind") or "auto",
@@ -122,6 +234,9 @@ class LiveSyncApp:
             return self._json(200, {"run": summary, "status": self.repo.get_status()})
 
         if path in ("/api/v1/review/approve", "/api/v1/review/reject"):
+            ok, res_role = self._check_role(role, "reviewer")
+            if not ok:
+                return self._json(403, {"error": res_role})
             item_id = str(body.get("item_id") or "").strip()
             if not item_id:
                 return self._json(400, {"error": "缺少 item_id"})
@@ -130,7 +245,7 @@ class LiveSyncApp:
                 res = self.repo.review_item(
                     item_id,
                     approve=approve,
-                    reviewer=str(body.get("reviewer") or "研究员人工复核"),
+                    reviewer=str(body.get("reviewer") or f"{user}({ROLE_LABEL[res_role]})"),
                     note=str(body.get("note") or ""),
                     segment_override=body.get("segment_override"),
                 )
@@ -178,7 +293,7 @@ def make_server(
         def _cors_headers(self) -> None:
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Reviewer")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Reviewer, X-Role, X-User")
 
         def _write_resp(self, status: int, content_type: str, body: bytes) -> None:
             self.send_response(status)
@@ -222,7 +337,8 @@ def make_server(
                     broker.unsubscribe(sub)
                 return
 
-            status, ctype, body = app.handle_get(self.path)
+            role = self.headers.get("X-Role", "viewer")
+            status, ctype, body = app.handle_get(self.path, role=role)
             self._write_resp(status, ctype, body)
 
         def do_POST(self) -> None:
@@ -234,7 +350,9 @@ def make_server(
                 status, ctype, body = app._json(400, {"error": f"Invalid JSON body: {exc}"})
                 self._write_resp(status, ctype, body)
                 return
-            status, ctype, body = app.handle_post(self.path, payload)
+            role = self.headers.get("X-Role") or str(payload.get("role") or "admin")
+            user = self.headers.get("X-User") or str(payload.get("user") or "研究员")
+            status, ctype, body = app.handle_post(self.path, payload, role=role, user=user)
             self._write_resp(status, ctype, body)
 
     httpd = ThreadingHTTPServer((host, port), LiveSyncHandler)
@@ -245,10 +363,10 @@ def make_server(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="北京 AI 产业链画像平台 · 实时采集与多端同步服务")
-    parser.add_argument("--host", default="127.0.0.1", help="监听地址（局域网/云端多端同步请设 0.0.0.0）")
+    parser = argparse.ArgumentParser(description="北京 AI 产业链画像平台 · 多人协作 RBAC 与实时同步服务")
+    parser.add_argument("--host", default="127.0.0.1", help="监听地址（所内/局域网多端协作请设 0.0.0.0）")
     parser.add_argument("--port", type=int, default=8765, help="监听端口")
-    parser.add_argument("--interval", type=int, default=0, help="定时自动采集间隔秒数（0 表示仅手动/外部触发）")
+    parser.add_argument("--interval", type=int, default=0, help="定时自动采集间隔秒数（0 表示手动触发）")
     args = parser.parse_args(argv)
 
     httpd, repo, broker = make_server(args.host, args.port)
@@ -266,7 +384,7 @@ def main(argv: list[str] | None = None) -> int:
         t = threading.Thread(target=_scheduler, daemon=True)
         t.start()
 
-    print(f"BeijingAI V5 Live Sync Server listening on http://{args.host}:{args.port}/", flush=True)
+    print(f"BeijingAI V5 Multi-User RBAC Live Sync Server on http://{args.host}:{args.port}/", flush=True)
     print(f"Sync Feed JSON: http://{args.host}:{args.port}/api/v1/sync/feed", flush=True)
     try:
         httpd.serve_forever()

@@ -62,3 +62,20 @@ async function exportDiagnosisWordReport(){
   const charts=await Promise.all(["sankey-box","weak-mc-svg","pareto-svg"].map(pngChart));
   download(wordFile(charts,sections),"北京AI产业链_模拟专报.docx");
 }
+function enterpriseBriefWordFile(title,subtitle,blocks){
+  const o="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const rels=items=>`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${items.map(([type,target],i)=>`<Relationship Id="rId${i+1}" Type="${o}/${type}" Target="${target}"/>`).join("")}</Relationships>`;
+  const files={
+    "[Content_Types].xml":'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+    "_rels/.rels":rels([["officeDocument","word/document.xml"]]),
+    "word/_rels/document.xml.rels":rels([])
+  };
+  const para=(t,size,bold=false,color="1E293B",before=70,after=70)=>`<w:p><w:pPr><w:spacing w:before="${before}" w:after="${after}"/></w:pPr><w:r><w:rPr><w:rFonts w:eastAsia="微软雅黑"/>${bold?"<w:b/>":""}<w:color w:val="${color}"/><w:sz w:val="${size}"/></w:rPr><w:t>${escapeText(t)}</w:t></w:r></w:p>`;
+  let body=para(title,32,true,"163954",40,60)+para(subtitle,19,false,"475569",0,120);
+  for(const [heading,lines] of blocks){
+    body+=para(heading,24,true,"163954",140,60);
+    for(const line of lines)body+=para(line,20,false,"1E293B",30,45);
+  }
+  files["word/document.xml"]=`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="950" w:bottom="950" w:left="1150" w:right="1150"/></w:sectPr></w:body></w:document>`;
+  return packageFiles(files);
+}

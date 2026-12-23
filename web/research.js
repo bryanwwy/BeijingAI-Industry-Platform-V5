@@ -168,6 +168,7 @@ function savePub(cc){
   r.tags=$("tag-"+cc).value.trim();r.segment_code=$("seg-"+cc).value;
   if(typeof recordFeedback==="function")recordFeedback(cc,"annotate",r.tags);
   saveState(true);renderPublic();
+  if(typeof pushSharedAnnotation==="function")pushSharedAnnotation(cc,{tags:r.tags,segment_code:r.segment_code});
   $("pub-total").textContent+="　·　已更新研究标注并同步动态权重";
 }
 function renderPublic(){
@@ -497,6 +498,49 @@ function directoryCSV(){
      ...rows.map(([b,n,name,cc,d,proof])=>[ROSTER.batches[b-1].title,n,name,cc,ROSTER.batches[b-1].area,d,proof,ROSTER.batches[b-1].url,rosterIndustryOf(name,cc,proof,indMap)])];
   download(new Blob(["\uFEFF"+fields.map(r=>r.map(csvField).join(",")).join("\r\n")],{type:"text/csv"}),"认定名录.csv");
 }
+const GB4754_JS_MAP={"I65":"软件与信息技术服务","I64":"软件与信息技术服务","C39":"集成电路与电子通信","C40":"装备制造与仪器仪表","C35":"装备制造与仪器仪表","C34":"装备制造与仪器仪表","C36":"汽车交通与航空航天","C37":"汽车交通与航空航天","C27":"生物医药与医疗器械","C26":"新材料与化工","C30":"新材料与化工","E47":"建筑工程与市政基建","E48":"建筑工程与市政基建","E49":"建筑工程与市政基建","D44":"新能源与节能环保","N77":"新能源与节能环保","M73":"教育科研与出版","R87":"文化传媒与设计服务","L72":"金融与专业服务","J66":"金融与专业服务","A01":"农业食品与消费品","C14":"农业食品与消费品"};
+function mapGovIndustryRow(row){
+  const code=String(row.gb4754_code||row["国标行业代码"]||"").trim().toUpperCase();
+  for(const [p,v] of Object.entries(GB4754_JS_MAP))if(code.startsWith(p))return v;
+  const lbl=String(row.gb4754_industry||row["工商行业"]||row.industry||"").trim();
+  if(lbl)return lbl;
+  const sc=String(row.business_scope||row["经营范围"]||"").trim();
+  return sc?inferRosterIndustry(sc):"";
+}
+function applyRosterIndustryCSVText(text){
+  const parsed=typeof parseRFC4180CSV==="function"?parseRFC4180CSV(text):{valid:[],rejected:[]};
+  const m=loadRosterIndMap();
+  let updated=0, skipped=0;
+  const lines=text.replace(/^\uFEFF/,"").trim().split(/\r?\n/);
+  const rows=parsed.valid.length?parsed.valid:(()=>{
+    if(lines.length<2)return [];
+    const hdr=lines[0].split(",").map(s=>s.trim().replace(/^"|"$/g,""));
+    return lines.slice(1).map(l=>{const cols=l.split(",").map(s=>s.trim().replace(/^"|"$/g,""));return Object.fromEntries(hdr.map((h,i)=>[h,cols[i]||""]))});
+  })();
+  for(const row of rows){
+    const cc=String(row.credit_code||row["统一社会信用代码"]||"").trim().toUpperCase();
+    if(!verifyGB32100(cc).ok){skipped++;continue;}
+    const ind=mapGovIndustryRow(row);
+    if(ind&&ind!=="其他（待核工商行业）"){m[cc]=ind;updated++;}else skipped++;
+  }
+  try{localStorage.setItem(storageKey+"-ind",JSON.stringify(m));}catch{}
+  renderRoster(directoryPage);
+  return {updated,skipped};
+}
+function handleRosterIndustryCSV(ev){
+  const file=ev.target?.files?.[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const r=applyRosterIndustryCSVText(String(reader.result||""));
+    if(typeof showToast==="function")showToast(`✅ 已导入工商/企查行业补全：成功精准归类 ${r.updated} 家，跳过 ${r.skipped} 条`);
+    ev.target.value="";
+  };
+  reader.readAsText(file,"utf-8");
+}
+function downloadRosterIndTemplate(){
+  const sample="credit_code,gb4754_code,gb4754_industry,business_scope\r\n91110108MA01RWUG4Y,I6510,软件与信息技术服务,基础大模型与人工智能软件研发\r\n";
+  download(new Blob(["\uFEFF"+sample],{type:"text/csv"}),"市监企查_GB4754行业补全模板.csv");
+}
 
 // ==================== Live Crawl, Human Review & Multi-Client Real-Time Sync ====================
 const DEFAULT_GH_SYNC_URL="https://bryanwwy.github.io/BeijingAI-Industry-Platform-V5/data/live_sync_feed.json";
@@ -539,6 +583,20 @@ function renderSyncAnnouncements(){
   box.innerHTML=`<div style="font-weight:700;color:#0f2942;margin-bottom:4px">📢 已审核同步的最新公开动态（${list.length} 条）</div>`
     +list.slice(0,8).map(a=>`<div style="padding:4px 6px;border-bottom:1px solid #e2e8f0"><span class="tag-chip" style="background:#dbeafe;color:#1e3a8a">${escapeText(a.category||"公告")}</span> <b>${escapeText(a.published_date||"")}</b> ${escapeText(a.title||"")} ${a.source_url?`<a href="${escapeText(a.source_url)}" target="_blank" rel="noopener noreferrer">原文 ↗</a>`:""}</div>`).join("");
 }
+function collabHeaders(){
+  return {
+    "Content-Type":"application/json",
+    "X-Role":$("collab-role")?.value||"admin",
+    "X-User":encodeURIComponent($("collab-user")?.value?.trim()||"规划所研究员")
+  };
+}
+async function pushSharedAnnotation(cc,payload){
+  const base=detectSyncBase();
+  if(!base||typeof fetch!=="function")return;
+  try{
+    await fetch(base+"/api/v1/annotations",{method:"POST",headers:collabHeaders(),body:JSON.stringify({credit_code:cc,...payload})});
+  }catch{}
+}
 function applyLiveSyncFeed(feed){
   if(!feed||typeof feed!=="object")return {applied:false,version:liveSyncState.lastVersion};
   const ver=Number(feed.feed_version||0);
@@ -546,6 +604,21 @@ function applyLiveSyncFeed(feed){
   const ents=Array.isArray(feed.approved_enterprises)?feed.approved_enterprises:[];
   liveSyncState.announcements=anns;
   renderSyncAnnouncements();
+  if(feed.industry_overrides&&typeof feed.industry_overrides==="object"&&Object.keys(feed.industry_overrides).length){
+    const cur=loadRosterIndMap();
+    Object.assign(cur,feed.industry_overrides);
+    try{localStorage.setItem(storageKey+"-ind",JSON.stringify(cur));}catch{}
+  }
+  if(feed.shared_annotations&&typeof feed.shared_annotations==="object"){
+    let touched=false;
+    for(const [cc,ann] of Object.entries(feed.shared_annotations)){
+      const r=DB.publicRows.find(x=>x.credit_code===cc);
+      if(!r)continue;
+      if(typeof ann.tags==="string"&&ann.tags!==r.tags){r.tags=ann.tags;touched=true;}
+      if(ann.segment_code&&Object.hasOwn(SEGMENT_KEYWORDS,ann.segment_code)&&ann.segment_code!==r.segment_code){r.segment_code=ann.segment_code;touched=true;}
+    }
+    if(touched&&!$("public").hidden)renderPublic();
+  }
   let upsertRes=null;
   if(ver>liveSyncState.lastVersion&&ents.length){
     upsertRes=executeBatchUpsert(ents);
@@ -590,6 +663,7 @@ function toggleAutoSync(){
     try{
       const es=new EventSource(base+"/api/v1/sync/events");
       es.addEventListener("feed_updated",()=>{pullLiveSyncFeed(true);loadRemoteReviewQueue();});
+      es.addEventListener("annotation_updated",()=>{pullLiveSyncFeed(false);});
       es.addEventListener("crawl_done",()=>{loadRemoteReviewQueue();});
       liveSyncState.sse=es;
     }catch{}
@@ -605,8 +679,9 @@ async function triggerLiveCrawl(){
   try{
     const url=($("crawl-custom-url")?.value||"").trim();
     const category=$("crawl-cat")?.value||"产业链";
-    const resp=await fetch(base+"/api/v1/crawl/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:url||null,category})});
+    const resp=await fetch(base+"/api/v1/crawl/run",{method:"POST",headers:collabHeaders(),body:JSON.stringify({url:url||null,category})});
     const data=await resp.json();
+    if(!resp.ok)throw Error(data.error||("HTTP "+resp.status));
     const run=data.run||{};
     $("crawl-result-msg").textContent=`✅ 采集完成（${run.ran_at||""}）：新增待人工审核线索 ${run.total_added||0} 条。`;
     loadRemoteReviewQueue();
@@ -641,8 +716,8 @@ async function submitRemoteReview(itemId,approve){
   const base=detectSyncBase();if(!base||typeof fetch!=="function")return;
   try{
     const resp=await fetch(base+(approve?"/api/v1/review/approve":"/api/v1/review/reject"),{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({item_id:itemId,reviewer:"管理员人工复核"})
+      method:"POST",headers:collabHeaders(),
+      body:JSON.stringify({item_id:itemId,reviewer:($("collab-user")?.value?.trim()||"管理员")})
     });
     const data=await resp.json();
     if(!resp.ok)throw Error(data.error||("HTTP "+resp.status));

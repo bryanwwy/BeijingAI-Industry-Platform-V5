@@ -220,6 +220,116 @@ new Function("window","document","localStorage","assert","feed", src + `
             finally:
                 broker.unsubscribe(sub)
 
+    def test_03_multiuser_rbac_and_shared_annotations(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = LiveSyncRepository(Path(td) / "q.json", Path(td) / "f.json", Path(td) / "s.json")
+            broker = SSEBroker()
+            app = LiveSyncApp(repo, broker, html_path=HTML_OUT)
+            sub = broker.subscribe()
+            try:
+                # Viewer cannot annotate, approve, or crawl
+                c1, _, _ = app.handle_post("/api/v1/annotations", {"credit_code": self.good_cc, "tags": "测试"}, role="viewer")
+                self.assertEqual(c1, 403)
+                c2, _, _ = app.handle_post("/api/v1/crawl/run", {}, role="viewer")
+                self.assertEqual(c2, 403)
+
+                # Researcher can save shared annotations (SSE broadcast) but cannot approve or crawl
+                c3, _, r3 = app.handle_post(
+                    "/api/v1/annotations",
+                    {"credit_code": self.good_cc, "tags": "重点跟踪;大模型", "industry": "软件与信息技术服务"},
+                    role="researcher",
+                    user="张研究员",
+                )
+                self.assertEqual(c3, 200)
+                self.assertEqual(json.loads(r3.decode("utf-8"))["collab_version"], 2)
+                c4, _, _ = app.handle_post("/api/v1/review/approve", {"item_id": "X"}, role="researcher")
+                self.assertEqual(c4, 403)
+
+                # Feed includes shared annotations & industry overrides for other connected colleagues
+                _, _, raw_feed = app.handle_get("/api/v1/sync/feed", role="viewer")
+                feed = json.loads(raw_feed.decode("utf-8"))
+                self.assertEqual(feed["shared_annotations"][self.good_cc]["tags"], "重点跟踪;大模型")
+                self.assertEqual(feed["industry_overrides"][self.good_cc], "软件与信息技术服务")
+                self.assertTrue("event: annotation_updated" in sub.get_nowait())
+            finally:
+                broker.unsubscribe(sub)
+
+    def test_04_gov_csv_and_commercial_connectors(self) -> None:
+        from services.data_connectors import CommercialAPIConnector, GovExchangeCSVConnector, map_gb4754_industry
+
+        self.assertIn("软件与信息技术服务", map_gb4754_industry(code="I6510"))
+        self.assertIn("生物医药", map_gb4754_industry(business_scope="从事体外诊断医疗器械研发生产"))
+
+        # Commercial connector refuses cleanly when API key is absent (no fake data)
+        comm = CommercialAPIConnector(provider="qichacha", api_key="")
+        r_unconf = comm.fetch_enterprise_profile(self.good_cc)
+        self.assertEqual(r_unconf["status"], "unconfigured")
+
+        # Commercial connector maps response when authorized API key + transport supplied
+        comm_ok = CommercialAPIConnector(provider="qichacha", api_key="TEST_KEY")
+        fake_api = lambda req, timeout=10.0: _FakeHTTPResp(
+            json.dumps({"Result": {"Name": "授权测试企业", "StartDate": "2019-04-01", "IndustryCode": "C3973", "Scope": "人工智能芯片设计"}}).encode("utf-8")
+        )
+        r_ok = comm_ok.fetch_enterprise_profile(self.good_cc, transport=fake_api)
+        self.assertEqual(r_ok["status"], "ok")
+        self.assertEqual(r_ok["founded_date"], "2019-04-01")
+        self.assertIn("C39", r_ok["gb4754_industry"])
+
+        # Gov Exchange CSV connector maps GB/T 4754 industry & enqueues enrichment candidates
+        csv_text = (
+            "credit_code,enterprise_name,gb4754_code,founded_date,invention_patents,stock_code,revenue_2025_yi\n"
+            f"{self.good_cc},北京智链实时测试科技有限公司,I6510,2020-01-10,25,未上市,1.2\n"
+            "BADCODE,坏代码企业,I6510,2020-01-10,1,未上市,\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            repo = LiveSyncRepository(Path(td) / "q.json", Path(td) / "f.json", Path(td) / "s.json")
+            out = GovExchangeCSVConnector().ingest_csv_text(csv_text, repo=repo)
+            self.assertEqual(out["industry_mapped_count"], 1)
+            self.assertEqual(out["rejected_count"], 1)
+            self.assertEqual(out["enqueued"]["added"], 1)
+            q = repo.get_queue(status="pending")
+            self.assertIsNone(q[0]["extracted_fields"]["revenue_2025_yi"])
+
+    def test_05_single_enterprise_360_docx_and_roster_csv_import(self) -> None:
+        import zipfile
+        build_html()
+        with tempfile.TemporaryDirectory() as td:
+            docx_out = Path(td) / "brief360.docx"
+            node_script = r"""
+const fs = require("fs"), assert = require("node:assert/strict");
+const html = fs.readFileSync(process.argv[1], "utf8");
+const dest = process.argv[2];
+const src = html.split("<script>")[1].split("</script>")[0];
+const elems = new Map(), store = new Map();
+const localStorage = {getItem:k=>store.get(k)??null, setItem:(k,v)=>store.set(k,v), removeItem:k=>store.delete(k)};
+let init; const window = {addEventListener:(n,f)=>init=f};
+const el = id => { if (!elems.has(id)) elems.set(id, {style:{}, classList:{add(){},remove(){},toggle(){}}, setAttribute(){}, value:"", textContent:"", innerHTML:""}); return elems.get(id); };
+const document = {getElementById: el, querySelectorAll: ()=>[], createElement: ()=>({style:{}, click(){}, remove(){}}), body: {appendChild(){}}};
+const URL = {createObjectURL: ()=>"blob:mock", revokeObjectURL(){}};
+new Function("window","document","localStorage","URL","assert","fs","dest", src + `
+  init();
+  const targetCC = Object.keys(PUBLIC_SIXDIM)[0];
+  openProfile360(targetCC);
+  assert($("profile-360-panel").innerHTML.includes("导出 360° 简报(.docx)"));
+  const blob = exportProfile360Docx(targetCC);
+  // Test roster GB/T 4754 CSV bulk import eliminating generic tech label
+  showRoster();
+  const sampleRow = ROSTER.rows.find(r => r[5] === "未核 AI 关联");
+  const csv = "credit_code,gb4754_code\\n" + sampleRow[3] + ",C2710\\n";
+  const imp = applyRosterIndustryCSVText(csv);
+  assert.equal(imp.updated, 1);
+  assert.equal(loadRosterIndMap()[sampleRow[3]], "生物医药与医疗器械");
+  return blob.arrayBuffer().then(b => fs.writeFileSync(dest, Buffer.from(b)));
+`)(window, document, localStorage, URL, assert, fs, dest);
+"""
+            subprocess.run(["node", "-e", node_script, str(HTML_OUT), str(docx_out)], check=True)
+            self.assertTrue(docx_out.exists() and docx_out.stat().st_size > 1500)
+            with zipfile.ZipFile(docx_out) as zf:
+                xml = zf.read("word/document.xml").decode("utf-8")
+                self.assertIn("一企一档 360° 全景调研简报", xml)
+                self.assertIn("一、企业全生命周期成长时间轴", xml)
+                self.assertIn("二、六维全景档案摘要", xml)
+
 
 if __name__ == "__main__":
     unittest.main()

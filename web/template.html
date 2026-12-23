@@ -232,7 +232,16 @@ input[type="range"] { accent-color: var(--navy); cursor: pointer; }
         <h2 style="font-size:16px;color:#0f2942">🔄 实时采集、人工复核与多端自动同步中心（Fork 即用 · 我更新你同步）</h2>
         <p style="font-size:12px;color:#334155">离线打开零外网请求；连接本地/云端 <code>live_sync_server.py</code> 或 GitHub Raw/Pages 的 <code>data/live_sync_feed.json</code> 后，你这边采集并人工审核发布，对方浏览器自动同步并重算全部图表。</p>
       </div>
-      <div style="display:flex;gap:6px;align-items:center">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <label style="font-size:12px;color:#334155">协作身份
+          <select id="collab-role" style="padding:3px 6px;font-size:12px;margin-left:3px">
+            <option value="admin">系统管理员(全权)</option>
+            <option value="reviewer">专家审核员(可审批)</option>
+            <option value="researcher">研究员(可共享标注)</option>
+            <option value="viewer">领导只读(仅查看同步)</option>
+          </select>
+        </label>
+        <input id="collab-user" type="text" value="规划所研究员" aria-label="协作姓名" style="width:105px;padding:3px 6px;font-size:12px">
         <span id="sync-badge" class="tag-chip" style="background:#e2e8f0;color:#334155">离线待连接</span>
         <button class="btn btn-outline" onclick="toggleLiveSyncPanel(false)">收起面板</button>
       </div>
@@ -291,7 +300,11 @@ input[type="range"] { accent-color: var(--navy); cursor: pointer; }
 <div class="panel-hdr"><div><h2>北京市专精特新中小企业历次认定名录（全行业 9,881 家）</h2>
 <p>汇集市经信局 14 份正式公告，覆盖生物医药、建筑工程、新能源环保、装备制造、软件信息、AI 等<b>全部行业</b>。除已核验入库的 224 家 AI 企业外，系统已按企业名称为其余企业自动标注<b>具体所属行业初筛提示</b>（注明“名称初筛，非工商登记行业”；名称仅含“科技有限公司”的诚实标为“通用科技（待核工商行业）”，严禁臆造或误算作 AI 企业）。支持按行业筛选，也可在右侧手动修正具体行业。</p>
 <details><summary>批次来源与统计口径</summary><p>筛选合并区名简称，表内保留原文。所属区不能作注册地，同码异名待核。2023 年第四季度序号 127 和 2022 年第四季度序号 189 去除文本前缀单引号后通过校验。</p><p id="directory-sources"></p></details></div>
-<button id="directory-download" class="btn btn-primary" onclick="directoryCSV()">导出名录筛选结果</button></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+<label class="btn btn-outline" style="cursor:pointer">📥 导入市监/企查行业补全 CSV<input type="file" id="roster-ind-csv" accept=".csv" hidden onchange="handleRosterIndustryCSV(event)"></label>
+<button class="btn btn-outline" onclick="downloadRosterIndTemplate()">下载补全模板</button>
+<button id="directory-download" class="btn btn-primary" onclick="directoryCSV()">导出名录筛选结果</button>
+</div></div>
 <div class="ctrl-bar">
 <input id="dir-kw" placeholder="企业名称或信用代码" aria-label="名录检索" type="search" oninput="renderRoster()">
 <select id="dir-b" aria-label="公告批次" onchange="renderRoster()"><option value="">全部批次</option><option value="1">第一批 · 注册区域</option><option value="2">第二批 · 所属区</option></select>
