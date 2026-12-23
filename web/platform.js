@@ -66,12 +66,13 @@ const SEGMENT_KEYWORDS=RAW_DATA.keywords;
 let entropy=true;
 function pushAudit(actionType, targetCC, detail, persist=true) {
   const now = new Date().toISOString().slice(0,19).replace("T"," ")+" UTC";
+  const opRole = typeof currentRoleLabel === "function" ? currentRoleLabel() : "规划所研究员";
   DB.auditLogs.unshift({
     log_id: DB.auditLogs.length + 1,
     event_time: now,
     action_type: actionType,
     target_credit_code: targetCC,
-    operator_role: "规划所研究员",
+    operator_role: opRole,
     change_detail: detail
   });
   if(persist)saveState();
@@ -136,11 +137,27 @@ function resetGlobalScopeFilters() {
   refreshAllViews();
 }
 
-function showToast(msg, isErr=false) {
+let toastTimer = null;
+function hideToast() {
   const bar = document.getElementById("toast-bar");
-  document.getElementById("toast-msg").textContent = msg;
+  if (bar) bar.classList.remove("show");
+  if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+}
+function showToast(msg, isErr=false, action=null) {
+  const bar = document.getElementById("toast-bar");
+  const msgEl = document.getElementById("toast-msg");
+  const actEl = document.getElementById("toast-action");
+  if (!bar || !msgEl) return;
+  msgEl.textContent = msg;
+  if (actEl) {
+    actEl.innerHTML = action && action.label
+      ? `<button class="btn btn-sm btn-gold" onclick="${action.onClick}">${escapeText(action.label)}</button>`
+      : "";
+  }
   bar.classList.toggle("err", isErr);
   bar.classList.add("show");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { bar.classList.remove("show"); toastTimer = null; }, action ? 7000 : 4500);
 }
 function showTip(evt, html) {
   const tip = document.getElementById("svg-tooltip");
@@ -382,7 +399,8 @@ function computeSpatialLQHHI() {
       loo_low=a/(n*n);loo_high=b/(n*n);
       influence=band(a,n)===pat&&band(b,n)===pat?"档位不变":"可能变档";
     }
-    return {code:t.segment_code, name:t.segment_name, cnt:st, hhi:+hhi.toFixed(3), topD, topSh:+(topSh*100).toFixed(1), pat,influence,loo_low,loo_high};
+    const cr4 = st > 0 ? +(districts.map(d => (mat[d+"||"+t.segment_code]||0) / st).sort((a,b)=>b-a).slice(0,4).reduce((a,b)=>a+b,0)*100).toFixed(1) : 0;
+    return {code:t.segment_code, name:t.segment_name, cnt:st, hhi:+hhi.toFixed(3), cr4, topD, topSh:+(topSh*100).toFixed(1), pat,influence,loo_low,loo_high};
   });
   return {taxonomy, districts, dTot, lqVals, poles, hhiRows};
 }
@@ -415,10 +433,10 @@ function renderLQAndHHI() {
   document.getElementById("lq-poles-box").innerHTML = districts.length<2?"当前范围不足两个区域，不能据此比较区际集聚。":`<span style="font-size:11.5px;font-weight:700;color:var(--navy);align-self:center;">📌 特色专业化集聚极 (≥2家且LQ≥1.25)：</span>` +
     poles.slice(0,6).map(p => `<div class="pole-card"><b>${p.district}·${p.segName}</b> (LQ=<b>${p.lq.toFixed(2)}</b>, ${p.cnt}家)</div>`).join("");
 
-  document.getElementById("hhi-table-box").innerHTML = `<p>固定当前区域范围，逐户剔除本环节一家企业，按未舍入的 HHI 检查是否跨过 0.30 或 0.52。少于两区或环节不足三家时不判断稳定性。</p><table class="data-tbl">
-    <thead><tr><th>环节</th><th>企业数</th><th>空间HHI</th><th>首位区(各自占比)</th><th>集中度</th><th>剔除一家</th></tr></thead>
+  document.getElementById("hhi-table-box").innerHTML = `<p>固定当前区域范围，逐户剔除本环节一家企业，按未舍入的 HHI 检查是否跨过 0.30 或 0.52（同时展示前四区集中度 CR4）。少于两区或环节不足三家时不判断稳定性。</p><table class="data-tbl">
+    <thead><tr><th>环节</th><th>企业数</th><th>空间HHI</th><th>CR4</th><th>首位区(各自占比)</th><th>集中度</th><th>剔除一家</th></tr></thead>
     <tbody>${hhiRows.map(r => `<tr class="clickable-row" onclick="drillToDirectory('','${r.code}')">
-      <td><b>${r.code}</b> ${r.name.slice(0,8)}</td><td>${r.cnt}</td><td><b>${r.cnt?r.hhi:"—"}</b></td><td>${r.cnt?r.topD+"("+r.topSh+"%)":"—"}</td>
+      <td><b>${r.code}</b> ${r.name.slice(0,8)}</td><td>${r.cnt}</td><td><b>${r.cnt?r.hhi:"—"}</b></td><td>${r.cnt?r.cr4+"%":"—"}</td><td>${r.cnt?r.topD+"("+r.topSh+"%)":"—"}</td>
       <td><span class="badge ${r.pat==='高度集中'?'b-navy':(r.pat==='中度集中'?'b-blue':'')}">${r.pat}</span></td>
       <td><span class="${r.influence==='可能变档'?'badge b-amber':''}">${r.influence}</span>
       ${r.loo_low===null?'':'<br>'+r.loo_low.toFixed(3)+'–'+r.loo_high.toFixed(3)}</td>
@@ -637,6 +655,7 @@ function renderWeakLinks() {
       <td>${r.medP}项</td><td>${r.lcrPct}%</td><td><b>${r.vuln}</b> <span style="color:var(--subtle);font-size:11px;">[${r.ciLo}-${r.ciHi}]</span></td>
       <td><b>${r.top3Prob}%</b></td><td><span class="badge ${r.cls}">${r.tag}</span></td><td style="font-size:11px;color:var(--muted);">${r.action}</td>
     </tr>`).join("")}</tbody></table>`;
+  if (typeof renderWeakActionList === "function") renderWeakActionList();
 }
 
 // ==================== Tab 3: Multi-Enterprise 6D Radar PK Arena ====================
@@ -793,11 +812,12 @@ function renderSandbox() {
   });
 
   const selectedSynergy=combos[selectedBits].synergy;
+  const deltaUnlock = simCnt - baseCnt;
   document.getElementById("sandbox-kpis").innerHTML = `
-    <div class="kpi-card"><div class="kpi-lbl">后备成长型中小企业池</div><div class="kpi-val">${cands.length} 家</div><div class="kpi-sub">排除小巨人、冠军和龙头</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">现状硬门槛全达标头号种子</div><div class="kpi-val">${baseCnt} 家</div><div class="kpi-sub">仅为自定义情景筛选</div></div>
-    <div class="kpi-card" style="border-left-color:#16A34A;"><div class="kpi-lbl">当前政策组合解锁种子</div><div class="kpi-val" style="color:#15803D;">${simCnt} 家 (+${simCnt-baseCnt})</div><div class="kpi-sub">精准补短板预期达标规模</div></div>
-    <div class="kpi-card" style="border-left-color:#2563EB;"><div class="kpi-lbl">当前组合协同增量</div><div class="kpi-val" style="color:#1D4ED8;">${selectedSynergy>=0?"+":""}${selectedSynergy} 家</div><div class="kpi-sub">净增减去各单项净增之和 · 16 组合最高 ${maxSynergy} 家</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">后备中小企业池</div><div class="kpi-val">${cands.length} 家</div><div class="kpi-sub">不含已认定小巨人、冠军及龙头</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">无政策基准已达标</div><div class="kpi-val">${baseCnt} 家</div><div class="kpi-sub">固定基准（不随下方政策勾选变化）</div></div>
+    <div class="kpi-card" style="border-left-color:#16A34A;"><div class="kpi-lbl">本次政策新增解锁</div><div class="kpi-val" style="color:#15803D;">+${deltaUnlock} 家</div><div class="kpi-sub">叠加基准后达标合计 <b>${simCnt} 家</b></div></div>
+    <div class="kpi-card" style="border-left-color:#2563EB;"><div class="kpi-lbl">多政策协同增量</div><div class="kpi-val" style="color:#1D4ED8;">${selectedSynergy>=0?"+":""}${selectedSynergy} 家</div><div class="kpi-sub">组合净增超出各单项之和 · 16 组合最高 ${maxSynergy} 家</div></div>
   `;
 
   lastPolicy={combos,selectedSynergy,selectedBits,simCnt,baseCnt,candidates:cands.length};
@@ -822,24 +842,57 @@ function renderSandbox() {
     ${dots}${lbls}
   </svg>`;
 
-  const bn = {
-    "缺自建市级以上研发机构": cands.filter(e=>e.has_municipal_rd_center==="否").length,
-    "尚处科小/创新型(需逐级晋升)": cands.filter(e=>e.highest_tier!=="专精特新中小企业").length,
-    "尚未参与国标/行标制定": cands.filter(e=>!e.missingMetrics.includes("standards_count")&&e.standards_count<1).length,
-    "成立未满3年": cands.filter(e=>e.founded_year>2023&&e.founded_year<=2026).length,
-    "研发占比低于门槛": cands.filter(e=>e.hasRD&&e.rd_personnel_ratio_pct<minRd).length,
-    "存在待核要素": cands.filter(e=>!e.hasRD||!e.hasPat||!e.founded_year||e.founded_year>2026||e.missingMetrics.includes("standards_count")||!["是","否"].includes(e.has_municipal_rd_center)).length
+  const bnGroups = {
+    "缺自建市级以上研发机构": cands.filter(e=>e.has_municipal_rd_center==="否"),
+    "尚处科小/创新型(需逐级晋升)": cands.filter(e=>e.highest_tier!=="专精特新中小企业"),
+    "尚未参与国标/行标制定": cands.filter(e=>!e.missingMetrics.includes("standards_count")&&e.standards_count<1),
+    "成立未满3年": cands.filter(e=>e.founded_year>2023&&e.founded_year<=2026),
+    "研发占比低于门槛": cands.filter(e=>e.hasRD&&e.rd_personnel_ratio_pct<minRd),
+    "存在待核要素": cands.filter(e=>!e.hasRD||!e.hasPat||!e.founded_year||e.founded_year>2026||e.missingMetrics.includes("standards_count")||!["是","否"].includes(e.has_municipal_rd_center))
   };
+  if (typeof window !== "undefined") window._lastBnGroups = bnGroups;
+  const bn = Object.fromEntries(Object.entries(bnGroups).map(([k,arr])=>[k,arr.length]));
   const mxB = Math.max(...Object.values(bn), 1);
-  document.getElementById("bottleneck-bars").innerHTML = Object.entries(bn).map(([k,v]) => `
-    <div style="margin-bottom:7px;">
-      <div style="display:flex;justify-content:space-between;font-size:11.5px;"><span>${k}</span><b style="color:#B91C1C;">${v} 家</b></div>
-      <div style="background:#F1F5F9;height:8px;border-radius:4px;"><div style="height:100%;width:${(v/mxB*100).toFixed(1)}%;background:#EF4444;border-radius:4px;"></div></div>
-    </div>`).join("");
+  if (activeBottleneckKey && !bnGroups[activeBottleneckKey]) activeBottleneckKey = null;
+  document.getElementById("bottleneck-bars").innerHTML = Object.entries(bn).map(([k,v]) => {
+    const isAct = activeBottleneckKey === k;
+    return `<div class="bn-item${isAct?' active':''}" role="button" tabindex="0" onclick="selectBottleneck('${k}')" title="点击查看符合「${k}」的企业名单">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;margin-bottom:3px;">
+        <span>${isAct?'🔽 ':'▸ '}${k}</span>
+        <span><b style="color:#B91C1C;">${v} 家</b> <small style="color:#2563EB;margin-left:4px">${v?'查看名单 →':'无'}</small></span>
+      </div>
+      <div style="background:#F1F5F9;height:8px;border-radius:4px;"><div style="height:100%;width:${(v/mxB*100).toFixed(1)}%;background:${isAct?'#B91C1C':'#EF4444'};border-radius:4px;"></div></div>
+    </div>`;
+  }).join("");
+
+  const drillBox = document.getElementById("bottleneck-drill-box");
+  const clearBtn = document.getElementById("bn-clear-btn");
+  const tblTitle = document.getElementById("sandbox-table-title");
+  const activeSet = activeBottleneckKey ? new Set((bnGroups[activeBottleneckKey]||[]).map(e=>e.credit_code)) : null;
+  if (drillBox) {
+    if (activeBottleneckKey) {
+      const matched = bnGroups[activeBottleneckKey] || [];
+      drillBox.innerHTML = `<div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:7px;padding:9px 11px;font-size:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <b style="color:#991B1B;">🎯 【${escapeText(activeBottleneckKey)}】命中企业（${matched.length} 家 · 点击企业打开 360° 画像）</b>
+          <button class="btn btn-sm btn-outline" onclick="selectBottleneck(null)">收起</button>
+        </div>
+        ${matched.length
+          ? `<div style="display:flex;flex-wrap:wrap;gap:5px;max-height:140px;overflow-y:auto;">${matched.map(e=>`<button class="btn btn-sm btn-outline" style="padding:2px 7px;font-size:11.5px;background:#fff" onclick="openEnterpriseDrawer('${e.credit_code}')">${escapeText(e.short_name)}（${escapeText(e.district)}）</button>`).join("")}</div>`
+          : `<div style="color:#64748b;">当前条件下没有存在「${escapeText(activeBottleneckKey)}」短板的企业。</div>`}
+      </div>`;
+    } else {
+      drillBox.innerHTML = "";
+    }
+  }
+  if (clearBtn) clearBtn.style.display = activeBottleneckKey ? "inline-flex" : "none";
+  if (tblTitle) tblTitle.textContent = activeBottleneckKey
+    ? `🎯 已按短板筛选【${activeBottleneckKey}】（${(bnGroups[activeBottleneckKey]||[]).length} 家 · 点击行打开 360° 画像）`
+    : "后备重点企业逐户《冲刺“小巨人”差距诊断卡》（点击行查看 360° 画像）";
 
   const choices = combos.filter(c => (c.b & selectedBits) === selectedBits)
     .sort((a,b) => a.k-b.k || a.b-b.b);
-  const diagList = cands.map(e => {
+  const diagList = cands.filter(e => !activeSet || activeSet.has(e.credit_code)).map(e => {
     const baseOk = checkEnt(e,false,false,false,false);
     const simOk = checkEnt(e,pA,pB,pC,pD);
     const gaps = [];
@@ -857,41 +910,152 @@ function renderSandbox() {
     const minimum = best
       ? ([..."ABCD"].filter((_,j) => (best.b ^ selectedBits) & (1<<j)).join("+") || "已达标")
       : (gaps.some(g => g.includes("待核")) ? "待核" : "现有措施不足");
-    return {...e, minimum, baseOk, simOk, unlocked:(!baseOk && simOk), gaps, score};
+    return {...e, minimum, baseOk, simOk, unlocked:(!baseOk && simOk), gaps, score,
+      probPct: Math.min(96, Math.max(12, Math.round(score * 0.92 + (simOk ? 10 : 0)))),
+      pathHint: e.highest_tier === "专精特新中小企业" ? "专精特新 → 小巨人" : (e.highest_tier === "创新型中小企业" ? "创新型 → 专精特新 → 小巨人" : "科小 → 创新型 → 专精特新")
+    };
   }).sort((a,b)=>(b.simOk-a.simOk)||(b.unlocked-a.unlocked)||(b.score-a.score));
 
-  document.getElementById("sandbox-table-box").innerHTML = `<p>保留已选项，最少追加措施按模拟门槛计算。A 联合研发中心 · B 标准通道 · C 年限与梯度放宽 · D 专利预审。待核表示缺少判断依据。</p><table class="data-tbl">
-    <thead><tr><th>企业及信用代码</th><th>最少追加</th><th>区域</th><th>当前梯度</th><th>细分环节</th><th>专利/标准</th><th>市级研发</th><th>准备度</th><th>达标诊断卡</th></tr></thead>
+  document.getElementById("sandbox-table-box").innerHTML = `<p>保留已选项，最少追加措施按模拟门槛计算。A 联合研发中心 · B 标准通道 · C 年限与梯度放宽 · D 专利预审。</p><table class="data-tbl">
+    <thead><tr><th>企业及信用代码</th><th>最少追加</th><th>区域</th><th>当前梯度</th><th>细分环节</th><th>专利/标准</th><th>市级研发</th><th>升格概率与路径</th><th>达标诊断卡</th></tr></thead>
     <tbody>${diagList.map(r => `<tr data-code="${r.credit_code}" class="clickable-row" onclick="openEnterpriseDrawer('${r.credit_code}')">
       <td><b>${r.short_name}</b><br><small>${r.credit_code}</small></td><td class="minimum">${r.minimum}</td><td>${r.district}</td><td><span class="badge b-blue">${r.highest_tier.replace("中小企业","")}</span></td>
       <td>${r.segment_name.slice(0,9)}</td><td>${r.hasPat?r.invention_patents:"待核"}/${r.missingMetrics.includes("standards_count")?"待核":r.standards_count}</td>
       <td>${r.has_municipal_rd_center==="是"?'<span class="badge b-green">是</span>':r.has_municipal_rd_center==="否"?'<span class="badge b-red">否</span>':"待核"}</td>
-      <td><b>${r.score}</b></td>
+      <td><b>${r.probPct}%</b><br><small style="color:#475569">${r.pathHint}</small></td>
       <td>${r.unlocked?'<span class="badge b-green">情景新增达标</span> ':(r.baseOk?'<span class="badge b-navy">现状全达标</span> ':'')}
         <span style="font-size:11px;color:${r.gaps.length?'#B45309':'#15803D'}">${r.gaps.length?r.gaps.join("；"):"硬门槛全满足"}</span></td>
     </tr>`).join("")}</tbody></table>`;
 }
 
 // ==================== Tab 5: Chain-Leader Ego Graph, Burt Structural Holes & Stress Test ====================
+let activeBottleneckKey = null;
+function selectBottleneck(key) {
+  activeBottleneckKey = (key && activeBottleneckKey !== key) ? key : null;
+  renderSandbox();
+}
+
 function initGraphSelectors() {
   const all = getScopedMaster();
   const egoSel = document.getElementById("ego-sel");
   const curEgo = egoSel.value;
-  const leaders = all;
+  const degMap = {};
+  (DB.supplyEdges || []).forEach(ed => {
+    degMap[ed.upstream_credit_code] = (degMap[ed.upstream_credit_code] || 0) + 1;
+    degMap[ed.downstream_credit_code] = (degMap[ed.downstream_credit_code] || 0) + 1;
+  });
+  const leaders = [...all].sort((a,b) => (degMap[b.credit_code]||0) - (degMap[a.credit_code]||0) || a.short_name.localeCompare(b.short_name));
   egoSel.innerHTML = `<option value="">全景视图：展示范围内企业与上下游关联网络</option>` +
-    leaders.map(e => `<option value="${e.credit_code}">🎯 聚焦【${e.short_name} · ${e.credit_code.slice(-4)}】(${e.highest_tier} | ${e.segment_name}) 1~2阶配套生态圈</option>`).join("");
-  egoSel.value = curEgo;
+    leaders.map(e => {
+      const d = degMap[e.credit_code] || 0;
+      return `<option value="${e.credit_code}">🎯 ${e.short_name}（${d ? d + "条关联" : "暂无配套边"} · ${e.chain_layer} · ${e.segment_name.slice(0,8)}）</option>`;
+    }).join("");
+  if ([...egoSel.options||[]].some(o => o.value === curEgo)) egoSel.value = curEgo;
+  else egoSel.value = "";
 
   const opts = all.map(e => `<option value="${e.credit_code}">${e.short_name} · ${e.credit_code} (${e.segment_code})</option>`).join("");
-  document.getElementById("add-edge-up").innerHTML = opts;
-  document.getElementById("add-edge-dn").innerHTML = opts;
-  if (all.length>1) $("add-edge-dn").selectedIndex=Math.min(13,all.length-1);
+  const upEl = document.getElementById("add-edge-up");
+  const dnEl = document.getElementById("add-edge-dn");
+  if (upEl) upEl.innerHTML = opts;
+  if (dnEl) {
+    dnEl.innerHTML = opts;
+    if (all.length > 1) dnEl.selectedIndex = Math.min(13, all.length - 1);
+  }
+}
+
+function openEdgeEditorModal(focusCC=null) {
+  if (typeof requireRole === "function" && !requireRole("researcher", "维护上下游产业链关系")) return;
+  initGraphSelectors();
+  if (focusCC && $("add-edge-up")) $("add-edge-up").value = focusCC;
+  switchEdgeModalTab("single");
+  renderEdgeModalList();
+  document.getElementById("edge-editor-modal")?.classList.add("open");
+}
+function closeEdgeEditorModal() {
+  document.getElementById("edge-editor-modal")?.classList.remove("open");
+}
+function switchEdgeModalTab(tab) {
+  const s = $("edge-tab-single"), b = $("edge-tab-batch");
+  if (s) s.hidden = tab !== "single";
+  if (b) b.hidden = tab !== "batch";
+  $("edge-tab-btn-single")?.setAttribute("aria-pressed", String(tab === "single"));
+  $("edge-tab-btn-batch")?.setAttribute("aria-pressed", String(tab === "batch"));
+}
+function renderEdgeModalList() {
+  const box = $("edge-modal-list"); if (!box) return;
+  const rows = [...(DB.supplyEdges || [])].slice(-25).reverse();
+  box.innerHTML = rows.length ? `<table class="data-tbl">
+    <thead><tr><th>上游企业</th><th>下游企业</th><th>关系描述</th><th>来源</th><th>操作</th></tr></thead>
+    <tbody>${rows.map(ed => `<tr>
+      <td><b>${escapeText(ed.upstream_short_name||ed.upstream_credit_code)}</b></td>
+      <td><b>${escapeText(ed.downstream_short_name||ed.downstream_credit_code)}</b></td>
+      <td>${escapeText(ed.relation_type||"")}</td>
+      <td style="font-size:11px;color:#64748b">${escapeText(ed.evidence_source||"")}</td>
+      <td><button class="btn btn-sm btn-outline" onclick="deleteSupplyEdgeOnline('${escapeText(ed.upstream_credit_code)}','${escapeText(ed.downstream_credit_code)}')">删除</button></td>
+    </tr>`).join("")}</tbody></table>` : "<p style='padding:10px;color:#64748b'>暂无关联边</p>";
+}
+function deleteSupplyEdgeOnline(u, v) {
+  if (typeof requireRole === "function" && !requireRole("researcher", "删除上下游关系")) return;
+  const idx = DB.supplyEdges.findIndex(e => e.upstream_credit_code === u && e.downstream_credit_code === v);
+  if (idx < 0) return;
+  const removed = DB.supplyEdges.splice(idx, 1)[0];
+  pushAudit("EDGE_DEL", u, `删除上下游关系: [${removed.upstream_short_name}] -> [${removed.downstream_short_name}]`);
+  refreshAllViews();
+  renderEdgeModalList();
+  showToast(`已移除 [${removed.upstream_short_name} → ${removed.downstream_short_name}] 关联关系`);
+}
+function submitBatchEdgesModal() {
+  if (typeof requireRole === "function" && !requireRole("researcher", "批量导入上下游关系")) return;
+  const txt = ($("edge-batch-text")?.value || "").trim();
+  if (!txt) { showToast("请先输入或上传上下游关系数据", true); return; }
+  const fullMap = Object.fromEntries(getFullMaster().map(e => [e.credit_code, e]));
+  let added = 0, updated = 0, skipped = 0;
+  for (const rawLine of txt.split(/\r?\n/)) {
+    const line = rawLine.trim(); if (!line || line.startsWith("upstream_")) continue;
+    const parts = line.split(/[,\t，]+/).map(s => s.trim().replace(/^"|"$/g, ""));
+    const [u, v, relRaw] = parts;
+    const rel = relRaw || "产业链上下游配套";
+    if (!u || !v || u === v || !fullMap[u] || !fullMap[v] || !safeField(rel)) { skipped++; continue; }
+    const ex = DB.supplyEdges.find(e => e.upstream_credit_code === u && e.downstream_credit_code === v);
+    if (ex) { ex.relation_type = rel; ex.evidence_source = "批量导入修订"; updated++; }
+    else {
+      DB.supplyEdges.push({
+        edge_id: "E" + crypto.randomUUID(),
+        upstream_credit_code: u, upstream_short_name: fullMap[u].short_name,
+        downstream_credit_code: v, downstream_short_name: fullMap[v].short_name,
+        relation_type: rel, dependency_weight: 0.85, evidence_source: "批量导入新增"
+      });
+      added++;
+    }
+  }
+  if (added || updated) {
+    pushAudit("EDGE_BATCH", "BATCH", `批量导入关系：新增 ${added} 条、更新 ${updated} 条、跳过 ${skipped} 条（保留全部已有关系）`);
+    refreshAllViews();
+    renderEdgeModalList();
+  }
+  const msg = `导入完成：新增 ${added} 条、更新 ${updated} 条、跳过 ${skipped} 条（原有关系已全部保留）。`;
+  if ($("edge-batch-msg")) $("edge-batch-msg").textContent = msg;
+  showToast(msg, !(added || updated));
+}
+function loadBatchEdgesCSV(evt) {
+  const f = evt.target?.files?.[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => { if ($("edge-batch-text")) $("edge-batch-text").value = String(e.target.result || "").replace(/^\uFEFF/, ""); };
+  r.readAsText(f, "utf-8");
+  evt.target.value = "";
+}
+function downloadEdgeTemplateCSV() {
+  const tpl = "\uFEFFupstream_credit_code,downstream_credit_code,relation_type\n91110108MA0044ED5J,91110108MA01KP2T5U,国产AI芯片算力适配\n";
+  download(new Blob([tpl], {type:"text/csv;charset=utf-8;"}), "上下游关系批量导入模板.csv");
 }
 
 function addSupplyEdgeOnline() {
+  if (typeof requireRole === "function" && !requireRole("researcher", "新增或修订上下游关系")) return;
   const u = document.getElementById("add-edge-up").value;
   const v = document.getElementById("add-edge-dn").value;
   const rel = document.getElementById("add-edge-rel").value.trim() || "技术与供应链配套";
+  const wVal = Number(document.getElementById("add-edge-weight")?.value || 0.85);
+  const weight = (wVal >= 0.1 && wVal <= 1) ? wVal : 0.85;
   if(!safeField(rel))return alert("关系含不支持的字符");
   if (!u || !v || u === v) { showToast("请选择两家不同的上下游企业！", true); return; }
   const all = getScopedMaster();
@@ -902,14 +1066,15 @@ function addSupplyEdgeOnline() {
       edge_id: "E" + crypto.randomUUID(),
       upstream_credit_code: u, upstream_short_name: uEnt.short_name,
       downstream_credit_code: v, downstream_short_name: vEnt.short_name,
-      relation_type: rel, dependency_weight: 0.85, evidence_source: "研究员工作台在线新增"
+      relation_type: rel, dependency_weight: weight, evidence_source: "研究员工作台在线新增"
     });
     pushAudit("EDGE_ADD", u, `新增上下游关联边: [${uEnt.short_name}] -> [${vEnt.short_name}] (${rel})`);
     refreshAllViews();
-    showToast(`✅ 已新增 [${uEnt.short_name} → ${vEnt.short_name}] 关联边，全站耦合率与结构洞指数已动态更新！`);
+    renderEdgeModalList();
+    showToast(`✅ 已新增 [${uEnt.short_name} → ${vEnt.short_name}] 关联关系，图谱已实时刷新`);
   } else {
-    Object.assign(DB.supplyEdges.find(e=>e.upstream_credit_code===u&&e.downstream_credit_code===v),{relation_type:rel,dependency_weight:.85,evidence_source:"研究员修订"});
-    pushAudit("EDGE_UPSERT",u,"修订关系 "+u+" 到 "+v+" "+rel);refreshAllViews();showToast("已更新已有关系");
+    Object.assign(DB.supplyEdges.find(e=>e.upstream_credit_code===u&&e.downstream_credit_code===v),{relation_type:rel,dependency_weight:weight,evidence_source:"研究员修订"});
+    pushAudit("EDGE_UPSERT",u,"修订关系 "+u+" 到 "+v+" "+rel);refreshAllViews();renderEdgeModalList();showToast("已更新已有关系");
   }
 }
 
@@ -1007,13 +1172,28 @@ function computeNetworkV4() {
   }
   const allHit = new Set([...directSet, ...cascadeSet]);
 
-  // Ego subgraph
+  // Ego subgraph (cross-layer / cross-district aware so focusing any connected enterprise never renders empty!)
   const egoCC = document.getElementById("ego-sel").value;
-  let egoSet = null;
+  let egoSet = null, egoExpanded = false, egoDisplayNodes = nodeMap, egoDisplayEdges = activeEdges;
   if (egoCC && nodeMap[egoCC]) {
     egoSet = new Set([egoCC]);
     revAdj[egoCC].forEach(e1 => { egoSet.add(e1.upstream_credit_code); revAdj[e1.upstream_credit_code].forEach(e2=>egoSet.add(e2.upstream_credit_code)); });
     adj[egoCC].forEach(e1 => { egoSet.add(e1.downstream_credit_code); adj[e1.downstream_credit_code].forEach(e2=>egoSet.add(e2.downstream_credit_code)); });
+    if (egoSet.size <= 1) {
+      const fullMap = Object.fromEntries(getFullMaster().map(e => [e.credit_code, e]));
+      const fAdj = {}, fRev = {};
+      Object.keys(fullMap).forEach(k => { fAdj[k] = []; fRev[k] = []; });
+      const fullEdges = DB.supplyEdges.filter(ed => fullMap[ed.upstream_credit_code] && fullMap[ed.downstream_credit_code]);
+      fullEdges.forEach(ed => { fAdj[ed.upstream_credit_code].push(ed); fRev[ed.downstream_credit_code].push(ed); });
+      const fSet = new Set([egoCC]);
+      (fRev[egoCC]||[]).forEach(e1 => { fSet.add(e1.upstream_credit_code); (fRev[e1.upstream_credit_code]||[]).forEach(e2=>fSet.add(e2.upstream_credit_code)); });
+      (fAdj[egoCC]||[]).forEach(e1 => { fSet.add(e1.downstream_credit_code); (fAdj[e1.downstream_credit_code]||[]).forEach(e2=>fSet.add(e2.downstream_credit_code)); });
+      if (fSet.size > 1) {
+        egoSet = fSet; egoExpanded = true;
+        egoDisplayNodes = fullMap;
+        egoDisplayEdges = fullEdges.filter(ed => fSet.has(ed.upstream_credit_code) && fSet.has(ed.downstream_credit_code));
+      }
+    }
   }
 
   // Multi-criteria Substitutes
@@ -1026,7 +1206,7 @@ function computeNetworkV4() {
     cands.slice(0,3).forEach(c => backups.push(c));
   });
 
-  return {paths, nodeMap, activeEdges, centList, directSet, cascadeSet, allHit, egoCC, egoSet, backups, totalV:V.length, adj, revAdj};
+  return {paths, nodeMap, activeEdges, centList, directSet, cascadeSet, allHit, egoCC, egoSet, egoExpanded, egoDisplayNodes, egoDisplayEdges, backups, totalV:V.length, adj, revAdj};
 }
 
 function setDisruptionPreset(arr) { activeDisrupted = new Set(arr); renderSupplyGraph(); }
@@ -1064,21 +1244,27 @@ function renderSupplyGraph() {
   }).join("");
 
   const banner = document.getElementById("ego-summary-banner");
-  if (net.egoCC && net.nodeMap[net.egoCC]) {
-    const ce = net.nodeMap[net.egoCC];
-    const ups = net.revAdj[net.egoCC].map(e=>e.upstream_short_name).join("、") || "无";
-    const dns = net.adj[net.egoCC].map(e=>e.downstream_short_name).join("、") || "无";
+  const drawNodesMap = net.egoExpanded ? net.egoDisplayNodes : net.nodeMap;
+  const drawEdgesList = net.egoExpanded ? net.egoDisplayEdges : net.activeEdges;
+  if (net.egoCC && drawNodesMap[net.egoCC]) {
+    const ce = drawNodesMap[net.egoCC];
+    const ups = drawEdgesList.filter(e => e.downstream_credit_code === net.egoCC).map(e => e.upstream_short_name).join("、") || "无";
+    const dns = drawEdgesList.filter(e => e.upstream_credit_code === net.egoCC).map(e => e.downstream_short_name).join("、") || "无";
     banner.style.display = "block";
-    banner.innerHTML = `🎯 <b>【${ce.short_name}】配套生态圈识别：</b>共涵盖 1~2 阶关联主体 <b>${net.egoSet.size}</b> 家 ｜ <b>1阶直接上游供应商：</b>${ups} ｜ <b>1阶直接下游配套/客户：</b>${dns}`;
+    const expandNote = net.egoExpanded ? ` <span class="badge b-blue">已自动穿透跨区/跨层展示完整上下游伙伴</span>` : "";
+    const zeroHint = net.egoSet.size <= 1
+      ? `<div style="margin-top:6px;color:#92400e">提示：该企业当前暂无录入的上下游连边。<button class="btn btn-sm btn-outline" style="margin-left:6px" onclick="$('ego-sel').value='91110108MA01KP2T5U';renderSupplyGraph()">查看核心枢纽（智谱华章）</button> <button data-role-min="researcher" class="btn btn-sm btn-primary" onclick="openEdgeEditorModal('${net.egoCC}')">＋ 为其维护上下游关系</button></div>`
+      : "";
+    banner.innerHTML = `🎯 <b>【${ce.short_name}】1～2 阶配套生态圈：</b>共 <b>${net.egoSet.size}</b> 家关联主体${expandNote} ｜ <b>1阶直接上游：</b>${ups} ｜ <b>1阶直接下游：</b>${dns}${zeroHint}`;
   } else {
     banner.style.display = "none";
   }
 
-  const visNodes = Object.values(net.nodeMap).filter(n => !net.egoSet || net.egoSet.has(n.credit_code));
-  const W = 1180, H = net.egoSet ? 380 : 590;
+  const visNodes = Object.values(drawNodesMap).filter(n => !net.egoSet || net.egoSet.has(n.credit_code));
+  const W = 1180, H = net.egoSet ? 400 : 590;
   const lanes = {
-    "基础支撑层": {xBase: 175, title: "上游：基础支撑层 (芯片/传感器/智算云/语料)"},
-    "关键技术层": {xBase: 585, title: "中游：关键技术层 (基座大模型/框架安全/视觉/具身)"},
+    "基础支撑层": {xBase: 185, title: "上游：基础支撑层 (芯片/传感器/智算云/语料)"},
+    "关键技术层": {xBase: 590, title: "中游：关键技术层 (基座大模型/框架安全/视觉/具身)"},
     "行业应用层": {xBase: 995, title: "下游：行业应用层 (自动驾驶/医疗科学/工业/政务企服)"}
   };
 
@@ -1087,46 +1273,59 @@ function renderSupplyGraph() {
 
   Object.entries(lanes).forEach(([lname, cfg]) => {
     const lnodes = visNodes.filter(e => e.chain_layer === lname).sort((a,b)=>a.segment_code.localeCompare(b.segment_code));
-    const cols = net.egoSet ? 2 : 3;
+    const cols = net.egoSet ? (lnodes.length <= 5 ? 1 : 2) : 3;
     const rowsCnt = Math.ceil(lnodes.length / cols);
-    const stepY = Math.min(30, (H - 64) / Math.max(rowsCnt, 1));
+    const stepY = net.egoSet ? Math.min(54, (H - 80) / Math.max(rowsCnt, 1)) : Math.min(30, (H - 64) / Math.max(rowsCnt, 1));
+    const startY = net.egoSet ? Math.max(58, (H - (rowsCnt - 1) * stepY) / 2) : 50;
     lnodes.forEach((n, idx) => {
       const col = idx % cols, row = Math.floor(idx / cols);
-      const xOff = cols === 3 ? (col - 1) * 95 : (col === 0 ? -65 : 65);
-      pos[n.credit_code] = {x: cfg.xBase + xOff, y: 50 + row * stepY};
+      const xOff = cols === 1 ? 0 : (cols === 3 ? (col - 1) * 95 : (col === 0 ? -72 : 72));
+      pos[n.credit_code] = {x: cfg.xBase + xOff, y: startY + row * stepY};
     });
   });
 
   const hitOrSrc = new Set([...activeDisrupted, ...net.allHit]);
   let edgesSvg = "";
-  net.activeEdges.forEach(ed => {
+  drawEdgesList.forEach(ed => {
     const p1 = pos[ed.upstream_credit_code], p2 = pos[ed.downstream_credit_code];
     if (!p1 || !p2) return;
     const hit = hitOrSrc.has(ed.upstream_credit_code) && net.allHit.has(ed.downstream_credit_code);
+    const isDirectEgo = net.egoCC && (ed.upstream_credit_code === net.egoCC || ed.downstream_credit_code === net.egoCC);
     const mx = (p1.x + p2.x) / 2;
-    edgesSvg += `<path d="M${p1.x},${p1.y} C${mx},${p1.y} ${mx},${p2.y} ${p2.x},${p2.y}" fill="none" stroke="${hit?'#EA580C':'#CBD5E1'}" stroke-width="${hit?2.1:0.85}" stroke-opacity="${hit?0.88:0.42}"/>`;
+    const stroke = hit ? "#EA580C" : (isDirectEgo ? "#2563EB" : (net.egoSet ? "#64748B" : "#CBD5E1"));
+    const sw = hit ? 2.3 : (isDirectEgo ? 2.0 : (net.egoSet ? 1.35 : 0.85));
+    const op = hit ? 0.92 : (isDirectEgo ? 0.85 : (net.egoSet ? 0.65 : 0.42));
+    edgesSvg += `<path d="M${p1.x},${p1.y} C${mx},${p1.y} ${mx},${p2.y} ${p2.x},${p2.y}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-opacity="${op}" marker-end="url(#${hit?'arr-hit':(isDirectEgo?'arr-ego':'arr-def')})"/>`;
   });
 
   let nodesSvg = "";
   visNodes.forEach(n => {
     const p = pos[n.credit_code]; if (!p) return;
     const ck = ckMap[n.credit_code] || {choke:10, holeScore:0, outD:0, inD:0};
-    const r = Math.max(5.8, Math.min(11.5, 5.8 + ck.choke * 0.06));
+    const isFocus = net.egoCC === n.credit_code;
+    const r = isFocus ? 12.5 : Math.max(net.egoSet ? 7.5 : 5.8, Math.min(11.5, 5.8 + ck.choke * 0.06));
     let fill = HIGH_TIERS.has(n.highest_tier) ? "#1B365D" : "#3B82F6", st = "正常运行";
     if (activeDisrupted.has(n.credit_code)) { fill = "#DC2626"; st = "⚠️ 断链受阻源头"; }
     else if (net.directSet.has(n.credit_code)) { fill = "#EA580C"; st = "🔸 1阶直接断供"; }
     else if (net.cascadeSet.has(n.credit_code)) { fill = "#F59E0B"; st = "⚡ 2阶+级联波及"; }
-    else if (net.egoCC === n.credit_code) { fill = "#059669"; st = "🎯 当前聚焦链主中心"; }
+    else if (isFocus) { fill = "#059669"; st = "🎯 当前聚焦中心企业"; }
 
+    const halo = isFocus ? `<circle cx="${p.x}" cy="${p.y}" r="${r+5}" fill="none" stroke="#10B981" stroke-width="2.2" stroke-dasharray="4 3"/>` : "";
     nodesSvg += `<g style="cursor:pointer" onclick="toggleNodeDisruption('${n.credit_code}')"
       onmousemove="showTip(event,'<b>${n.short_name}</b> (${st})<br>区域：${n.district} | 梯度：${n.highest_tier}<br>环节：${n.segment_code} ${n.segment_name}<br>下游出度：${ck.outD} | 上游入度：${ck.inD}<br>复合瓶颈分：<b>${ck.choke}</b> | 结构洞桥梁分：<b>${ck.holeScore}</b><br><i>点击切换断链模拟状态</i>')" onmouseout="hideTip()">
-      <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="#fff" stroke-width="1.3"/>
-      <text x="${p.x+r+2.5}" y="${p.y+3.2}" font-size="9.5" font-weight="${activeDisrupted.has(n.credit_code)||ck.choke>=45?'700':'500'}" fill="${activeDisrupted.has(n.credit_code)?'#B91C1C':'#1E293B'}">${n.short_name.slice(0,6)}</text>
+      ${halo}
+      <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="#fff" stroke-width="1.5"/>
+      <text x="${p.x+r+3.5}" y="${p.y+3.5}" font-size="${net.egoSet?11:9.5}" font-weight="${isFocus||activeDisrupted.has(n.credit_code)||ck.choke>=45?'700':'500'}" fill="${isFocus?'#047857':(activeDisrupted.has(n.credit_code)?'#B91C1C':'#1E293B')}">${n.short_name.slice(0,7)}</text>
     </g>`;
   });
 
+  const defs = `<defs>
+    <marker id="arr-def" viewBox="0 0 10 10" refX="14" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#94A3B8"/></marker>
+    <marker id="arr-ego" viewBox="0 0 10 10" refX="15" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#2563EB"/></marker>
+    <marker id="arr-hit" viewBox="0 0 10 10" refX="15" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#EA580C"/></marker>
+  </defs>`;
   const hdrs = Object.values(lanes).map(c => `<rect x="${c.xBase-155}" y="8" width="310" height="23" rx="5" fill="#E2E8F0"/><text x="${c.xBase}" y="23.5" text-anchor="middle" font-size="11" font-weight="700" fill="#1B365D">${c.title}</text>`).join("");
-  document.getElementById("supply-graph-svg").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:960px;">${hdrs}${edgesSvg}${nodesSvg}</svg>`;
+  document.getElementById("supply-graph-svg").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block;min-width:960px;">${defs}${hdrs}${edgesSvg}${nodesSvg}</svg>`;
 
   document.getElementById("backup-table-box").innerHTML = net.backups.length ? `<table class="data-tbl">
     <thead><tr><th>受阻环节</th><th>同城替代企业</th><th>区域</th><th>培育梯度</th><th>匹配得分</th></tr></thead>
@@ -1191,6 +1390,7 @@ function resetDirFilters() {
 }
 
 function applyBatchTag() {
+  if (typeof requireRole === "function" && !requireRole("researcher", "批量追加标签")) return;
   const newTag = mergeTags(document.getElementById("batch-tag-input").value);
   if (!safeField(newTag)) return alert("标签包含不支持的字符");
   if (!newTag) { showToast("请输入要批量追加的标签名称！", true); return; }
@@ -1242,11 +1442,12 @@ function openEnterpriseDrawer(cc) {
   const tierOpts = TIER_ORDER.map(t => `<option value="${t}" ${t===e.highest_tier?'selected':''}>${t}</option>`).join("");
   const segOpts = DB.taxonomy.map(t => `<option value="${t.segment_code}" ${t.segment_code===e.segment_code?'selected':''}>${t.segment_code} ${t.segment_name}</option>`).join("");
 
+  const canEdit = typeof canRole === "function" ? canRole("researcher") : true;
   document.getElementById("drawer-content").innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--border-light);padding-bottom:9px;margin-bottom:11px;">
       <div>
         <h2 style="font-size:17.5px;color:var(--navy);">${e.enterprise_name} <span class="badge b-navy">${e.highest_tier}</span></h2>
-        <div style="font-size:11.5px;color:var(--subtle);margin-top:2px;">统一社会信用代码：<b style="font-family:monospace;color:var(--text);">${e.credit_code}</b> (GB32100-MOD31核验通过) ｜ 披露：${e.disclosure_level}</div>
+        <div style="font-size:11.5px;color:var(--subtle);margin-top:2px;">统一社会信用代码：<b style="font-family:monospace;color:var(--text);">${e.credit_code}</b> ｜ ${e.chain_layer} · ${e.segment_name}</div>
       </div>
       <button class="btn btn-sm btn-outline" onclick="closeDrawer()">✕ 关闭</button>
     </div>
@@ -1254,14 +1455,16 @@ function openEnterpriseDrawer(cc) {
     <div class="info-kv">
       <div><b>区域/产业载体：</b>${e.district} · ${e.industrial_park}</div>
       <div><b>成立日期/注册资本：</b>${e.founded_date} / ${Number(e.reg_capital_wan).toLocaleString()}万元</div>
+      <div><b>主导 AI 产品：</b>${escapeText(e.core_product||"见业务简介")}</div>
       <div><b>资本阶段/成长评级：</b>${e.capital_stage} (${e.growth_signal})</div>
       <div><b>公开营收口径：</b>${e.revenue_2025_yi ? e.revenue_2025_yi+'亿元(年报)' : e.revenue_band}</div>
       <div><b>创新全要素：</b>专利 <b>${e.missingMetrics.includes('invention_patents')?'待核':e.invention_patents}</b> ｜ 软著 ${e.missingMetrics.includes('software_copyrights')?'待核':e.software_copyrights} ｜ 商标 ${e.missingMetrics.includes('trademarks_count')?'待核':e.trademarks_count} ｜ 标准 ${e.missingMetrics.includes('standards_count')?'待核':e.standards_count} ｜ 科技奖 ${e.missingMetrics.includes('tech_awards_count')?'待核':e.tech_awards_count}</div>
       <div><b>人才团队要素：</b>研发占比 <b>${e.missingMetrics.includes('rd_personnel_ratio_pct')?'待核':e.rd_personnel_ratio_pct+'%'}</b> ｜ 博后站:${e.has_talent_workstation} ｜ ${e.core_team_tag}</div>
+      <div><b>产业链角色映射：</b>${maps.map(m=>`${m.role_type}：${m.segment_name}`).join(" ｜ ")}</div>
     </div>
 
-    <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:7px;padding:10px;margin-bottom:11px;">
-      <div style="font-weight:700;color:var(--navy);font-size:12.5px;margin-bottom:7px;">✏️ 在线动态修订企业分类、关键指标与业务标签（保存后全站所有统计与模型即时重算）</div>
+    ${canEdit ? `<div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:7px;padding:10px;margin-bottom:11px;">
+      <div style="font-weight:700;color:var(--navy);font-size:12.5px;margin-bottom:7px;">✏️ 在线修订企业分类与关键指标（保存后全站图表即时重算）</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px;">
         <div><label style="font-size:11px;color:var(--muted);">企业培育梯度类型</label><select id="ed-tier" style="width:100%;">${tierOpts}</select></div>
         <div><label style="font-size:11px;color:var(--muted);">所属主产业链环节</label><select id="ed-seg" style="width:100%;">${segOpts}</select></div>
@@ -1271,16 +1474,29 @@ function openEnterpriseDrawer(cc) {
         <div><label style="font-size:11px;color:var(--muted);">研发人员占比(%)</label><input type="number" id="ed-rd" placeholder="待核" value="${e.missingMetrics.includes('rd_personnel_ratio_pct')?'':e.rd_personnel_ratio_pct}" style="width:100%;"></div>
         <div><label style="font-size:11px;color:var(--muted);">市级以上研发机构</label><select id="ed-ctr" style="width:100%;"><option value="是" ${e.has_municipal_rd_center==='是'?'selected':''}>是</option><option value="否" ${e.has_municipal_rd_center==='否'?'selected':''}>否</option><option value="未知" ${!["是","否"].includes(e.has_municipal_rd_center)?'selected':''}>未知</option></select></div>
       </div>
-      <button class="btn btn-sm btn-primary" onclick="saveDrawerClassificationEdit('${e.credit_code}')" style="width:100%;justify-content:center;">💾 保存分类与指标修订并动态刷新全平台分析结果</button>
+      <button class="btn btn-sm btn-primary" onclick="saveDrawerClassificationEdit('${e.credit_code}')" style="width:100%;justify-content:center;margin-bottom:7px;">💾 保存修订并刷新全平台分析</button>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;border-top:1px dashed #93C5FD;padding-top:7px;">
+        <button class="btn btn-sm btn-accent" onclick="promoteEnterpriseTier('${e.credit_code}')">🚀 培育梯队升格</button>
+        <button class="btn btn-sm btn-outline" onclick="recordQualEvent('${e.credit_code}','高新技术企业','有效')">＋ 入库高企/瞪羚</button>
+        <button class="btn btn-sm btn-outline" onclick="recordQualEvent('${e.credit_code}','${escapeText(e.highest_tier)}','已退出')">📤 培育库退出</button>
+        <select id="ed-cross-seg" style="font-size:11px;padding:2px 5px;max-width:165px">${segOpts}</select>
+        <button class="btn btn-sm btn-outline" onclick="addCrossSegmentOnline('${e.credit_code}',$('ed-cross-seg').value)">＋ 挂接兼营环节</button>
+      </div>
+    </div>` : `<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:7px;padding:8px 10px;margin-bottom:10px;font-size:12px;color:#475569;">👁️ 当前为只读浏览视图；如需在线修订指标与标签，请点击顶部切换为「研究员」及以上身份。</div>`}
+
+    <div style="margin-bottom:10px;">
+      <div style="font-weight:700;color:var(--navy);font-size:12.5px;margin-bottom:4px;">🏷️ 自定义业务标签</div>
+      <div style="margin-bottom:6px;">${tagsArr.length ? tagsArr.map(t=>`<span class="tag-chip">${t}${canEdit?` <b style="cursor:pointer;color:#DC2626;" onclick="removeCustomTag('${e.credit_code}','${t}')">×</b>`:""}</span>`).join("") : "<span style='color:#64748b;font-size:11.5px'>暂无自定义标签</span>"}</div>
+      ${canEdit ? `<div style="display:flex;gap:6px;">
+        <input type="text" id="drawer-new-tag" placeholder="新增自定义标签..." style="flex:1;">
+        <button class="btn btn-sm btn-accent" onclick="addCustomTag('${e.credit_code}')">+ 添加标签</button>
+      </div>` : ""}
     </div>
 
     <div style="margin-bottom:10px;">
-      <div style="font-weight:700;color:var(--navy);font-size:12.5px;margin-bottom:4px;">🏷️ 自定义业务标签管理</div>
-      <div style="margin-bottom:6px;">${tagsArr.map(t=>`<span class="tag-chip">${t} <b style="cursor:pointer;color:#DC2626;" onclick="removeCustomTag('${e.credit_code}','${t}')">×</b></span>`).join("")}</div>
-      <div style="display:flex;gap:6px;">
-        <input type="text" id="drawer-new-tag" placeholder="新增自定义标签..." style="flex:1;">
-        <button class="btn btn-sm btn-accent" onclick="addCustomTag('${e.credit_code}')">+ 添加标签</button>
-      </div>
+      <div style="font-weight:700;color:var(--navy);font-size:12.5px;margin-bottom:4px;">🔗 产业链上下游配套穿透（点击伙伴切换画像）</div>
+      <div style="margin-bottom:5px;font-size:11.5px;"><b>⬆ 上游供应商 (${ups.length})：</b>${ups.length ? ups.map(u=>`<span class="tag-chip" style="cursor:pointer" onclick="openEnterpriseDrawer('${u.upstream_credit_code}')">⬆ ${u.upstream_short_name} (${u.relation_type})</span>`).join("") : '<span style="color:#64748b">处于产业链上游起始端</span>'}</div>
+      <div style="font-size:11.5px;"><b>⬇ 下游应用客户 (${dns.length})：</b>${dns.length ? dns.map(d=>`<span class="tag-chip" style="cursor:pointer;background:#ECFDF5;border-color:#A7F3D0;color:#065F46" onclick="openEnterpriseDrawer('${d.downstream_credit_code}')">⬇ ${d.downstream_short_name} (${d.relation_type})</span>`).join("") : '<span style="color:#64748b">处于产业链终端应用侧</span>'}</div>
     </div>
 
     <div style="margin-bottom:10px;">
@@ -1288,15 +1504,9 @@ function openEnterpriseDrawer(cc) {
       <div class="timeline-list">
         <div class="timeline-item"><b>【创立登记】${e.founded_date}</b> 工商注册成立 ｜ 落户 ${e.district} · ${e.industrial_park} ｜ 注册资本 ${Number(e.reg_capital_wan||0).toLocaleString()} 万元</div>
         ${[...quals].sort((a,b)=>String(a.valid_from).localeCompare(String(b.valid_from))).map(q=>`<div class="timeline-item"><b>【申报认定】${q.valid_from} ${q.qualification_type}</b>（${q.batch_name}）｜ 状态：${q.status}</div>`).join("")}
-        ${DB.auditLogs.filter(l=>l.target_credit_code===cc).slice(-5).map(l=>`<div class="timeline-item"><b>【动态维护】${l.action_time} ${l.action_type}</b> ｜ ${escapeText(l.change_detail)}</div>`).join("")}
+        ${DB.auditLogs.filter(l=>l.target_credit_code===cc).slice(0,5).map(l=>`<div class="timeline-item"><b>【动态维护】${escapeText(l.event_time||l.action_time||"")} ${escapeText(l.action_type)}</b>（${escapeText(l.operator_role||"研究员")}）｜ ${escapeText(l.change_detail)}</div>`).join("")}
         <div class="timeline-item" style="border-left-color:#16A34A;"><b>【2026 至今综合状态】</b>当前最高身份：<b>${e.highest_tier}</b> ｜ 主环节：${e.segment_code} ${e.segment_name} ｜ 资本阶段：${e.capital_stage} ｜ 上下游关联：上游 ${ups.length} 家 / 下游 ${dns.length} 家</div>
       </div>
-    </div>
-
-    <div style="font-size:11.5px;">
-      <div style="font-weight:700;color:var(--navy);margin-bottom:4px;">🔗 产业链上下游模拟合作穿透（点击伙伴直接切换画像）</div>
-      <div style="margin-bottom:4px;"><b>上游供应商 (${ups.length})：</b>${ups.length ? ups.map(u=>`<span class="tag-chip" style="cursor:pointer" onclick="openEnterpriseDrawer('${u.upstream_credit_code}')">⬆ ${u.upstream_short_name} (${u.relation_type})</span>`).join("") : '暂无'}</div>
-      <div><b>下游应用客户 (${dns.length})：</b>${dns.length ? dns.map(d=>`<span class="tag-chip" style="cursor:pointer" onclick="openEnterpriseDrawer('${d.downstream_credit_code}')">⬇ ${d.downstream_short_name} (${d.relation_type})</span>`).join("") : '暂无'}</div>
     </div>
   `;
   document.getElementById("drawer-backdrop").classList.add("open");
@@ -1304,6 +1514,7 @@ function openEnterpriseDrawer(cc) {
 function closeDrawer() { document.getElementById("drawer-backdrop").classList.remove("open"); }
 
 function saveDrawerClassificationEdit(cc) {
+  if (typeof requireRole === "function" && !requireRole("researcher", "修订企业分类与指标")) return;
   const newTier = document.getElementById("ed-tier").value;
   const newSeg = document.getElementById("ed-seg").value;
   const metric = id => {
@@ -1344,6 +1555,7 @@ function saveDrawerClassificationEdit(cc) {
 }
 
 function addCustomTag(cc) {
+  if (typeof requireRole === "function" && !requireRole("researcher", "添加自定义标签")) return;
   const v = document.getElementById("drawer-new-tag").value.trim(); if (!v || !safeField(v)) return;
   const ent = DB.enterprises.find(e => e.credit_code === cc); if (!ent) return;
   const tags=mergeTags(ent.custom_tags,v);
@@ -1353,6 +1565,7 @@ function addCustomTag(cc) {
   refreshAllViews(); openEnterpriseDrawer(cc);
 }
 function removeCustomTag(cc, tg) {
+  if (typeof requireRole === "function" && !requireRole("researcher", "移除自定义标签")) return;
   const ent = DB.enterprises.find(e => e.credit_code === cc); if (!ent) return;
   ent.custom_tags = (ent.custom_tags||"").split(";").map(x=>x.trim()).filter(x=>x && x!==tg).join(";");
   pushAudit("TAG_DEL", cc, `移除[${ent.short_name}]标签 [${tg}]`);
@@ -1396,6 +1609,7 @@ function resetBaselineData() {
   resetDirFilters();resetGlobalScopeFilters();showToast("已恢复模拟基准");
 }
 function submitManualUpsert() {
+  if (typeof requireRole === "function" && !requireRole("researcher", "手动录入企业数据")) return;
   const cc = document.getElementById("in-cc").value.trim().toUpperCase();
   const chk = verifyGB32100(cc);
   if (!chk.ok) { showToast(`❌ GB 32100-2015 门禁拦截：${chk.msg}`, true); return; }
@@ -1436,31 +1650,55 @@ function downloadCSVTemplate() {
 function renderReviewAndAudit() {
   const eligible=new Set(getScopedMaster().map(e=>e.credit_code));
   const pend = DB.chainMappings.filter(m =>eligible.has(m.credit_code)&& m.role_type==="主环节" && Number(m.llm_confidence) < 0.85);
+  const canApprove = typeof canRole === "function" ? canRole("reviewer") : true;
+  const canViewAudit = typeof canRole === "function" ? canRole("researcher") : true;
   const rBox = document.getElementById("review-queue-box");
   if (!pend.length) {
     rBox.innerHTML = `<div style="background:#F8FAFC;border:1px solid var(--border-light);border-radius:7px;padding:12px;font-size:11.5px;color:var(--subtle);">
-      ✅ 当前范围内暂无待复核项。<br><br>💡 点击右上角 <b>【载入 4 条样例】</b> 可演示跨界医疗大模型企业（左医科技，置信度低于 0.85）的自动拦截与人工确认闭环。
+      ✅ 当前范围内暂无待确认企业。${canApprove ? "<br><br>💡 点击顶部 <b>【载入 4 条样例】</b> 可体验跨界企业复核锁定流程。" : ""}
     </div>`;
   } else {
     const opts = Object.entries(SEGMENT_KEYWORDS).map(([k,v])=>`<option value="${k}">${k} ${v.name}</option>`).join("");
     rBox.innerHTML = pend.map(p => `<div style="background:#FFFBEB;border:1px solid #FCD34D;border-radius:7px;padding:9px;margin-bottom:7px;">
-      <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;"><b>⚠️ ${p.short_name}</b><span class="badge b-amber">置信度 ${p.llm_confidence}</span></div>
-      <div style="font-size:11px;color:#78350F;margin-bottom:6px;">证据：${p.evidence_snippet}</div>
-      <div style="display:flex;gap:5px;"><select id="rv-${p.map_id}" style="flex:1;">${opts}</select><button class="btn btn-sm btn-accent" onclick="confirmReview('${p.map_id}')">锁定</button></div>
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;"><b>⚠️ ${p.short_name}</b><span class="badge b-amber">匹配度 ${p.llm_confidence}</span></div>
+      <div style="font-size:11px;color:#78350F;margin-bottom:6px;">依据：${p.evidence_snippet}</div>
+      ${canApprove
+        ? `<div style="display:flex;gap:5px;"><select id="rv-${p.map_id}" style="flex:1;">${opts}</select><button class="btn btn-sm btn-accent" onclick="confirmReview('${p.map_id}')">复核锁定</button></div>`
+        : `<div style="font-size:11px;color:#92400E;">🔒 需「专家审核员」或「系统管理员」身份方可锁定归类</div>`}
     </div>`).join("");
-    pend.forEach(p => { const el = document.getElementById(`rv-${p.map_id}`); if(el) el.value = p.segment_code; });
+    if (canApprove) pend.forEach(p => { const el = document.getElementById(`rv-${p.map_id}`); if(el) el.value = p.segment_code; });
   }
 
-  document.getElementById("audit-log-box").innerHTML = `<table class="data-tbl">
-    <thead><tr><th>时间</th><th>类型</th><th>变更详情</th></tr></thead>
-    <tbody>${DB.auditLogs.slice(0,15).map(l => `<tr>
-      <td style="font-size:10.5px;white-space:nowrap;">${escapeText(l.event_time.slice(5))}</td>
-      <td><span class="badge b-navy">${escapeText(l.action_type)}</span></td>
-      <td style="font-size:11px;">${escapeText(l.change_detail)}</td>
-    </tr>`).join("")}</tbody></table>`;
+  const auditBox = document.getElementById("audit-log-box");
+  if (!canViewAudit) {
+    auditBox.innerHTML = `<div style="padding:14px;font-size:12px;color:#64748b;background:#F8FAFC;">🔒 当前身份为【领导只读】，数据变更审计流水仅对研究员、审核员及管理员开放查看。</div>`;
+  } else {
+    const roleNow = typeof getCurrentRole === "function" ? getCurrentRole() : "admin";
+    const subEl = document.getElementById("audit-role-sub");
+    if (subEl) subEl.textContent = roleNow === "admin"
+      ? "管理员视图：完整记录每次导入、修订、打标与审批（支持导出审计流水）"
+      : (roleNow === "reviewer" ? "审核员视图：可审阅全站数据变更与复核轨迹" : "研究员视图：展示近期数据变更记录（导出需管理员权限）");
+    auditBox.innerHTML = `<table class="data-tbl">
+      <thead><tr><th>时间</th><th>操作身份</th><th>类型</th><th>变更详情</th></tr></thead>
+      <tbody>${DB.auditLogs.slice(0,20).map(l => `<tr>
+        <td style="font-size:10.5px;white-space:nowrap;">${escapeText((l.event_time||"").slice(5))}</td>
+        <td style="font-size:10.5px;white-space:nowrap;">${escapeText(l.operator_role||"研究员")}</td>
+        <td><span class="badge b-navy">${escapeText(l.action_type)}</span></td>
+        <td style="font-size:11px;">${escapeText(l.change_detail)}</td>
+      </tr>`).join("")}</tbody></table>`;
+  }
+}
+
+function exportAuditLogCSV() {
+  if (typeof requireRole === "function" && !requireRole("admin", "导出数据治理审计流水")) return;
+  const rows = [["时间","操作身份","动作类型","目标信用代码","变更详情"],
+    ...DB.auditLogs.map(l => [l.event_time||"", l.operator_role||"", l.action_type||"", l.target_credit_code||"", l.change_detail||""])];
+  download(new Blob(["\uFEFF" + rows.map(r => r.map(csvField).join(",")).join("\r\n")], {type:"text/csv;charset=utf-8;"}), "数据治理变更审计流水.csv");
+  showToast("✅ 已导出数据治理变更审计流水 CSV");
 }
 
 function confirmReview(mapId) {
+  if (typeof requireRole === "function" && !requireRole("reviewer", "执行专家复核锁定")) return;
   const m = DB.chainMappings.find(x => x.map_id === mapId); if (!m) return;
   const tc = document.getElementById(`rv-${mapId}`).value;
   m.segment_code = tc; m.chain_layer = SEGMENT_KEYWORDS[tc].layer; m.segment_name = SEGMENT_KEYWORDS[tc].name;

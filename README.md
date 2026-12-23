@@ -2,7 +2,7 @@
 
 本工程面向中国信通院规划所内部研究人员，围绕“北京市人工智能产业链”构建可溯源的优质中小企业六维数据库与交互式强链补链研究平台（Python 工作台 + 零依赖离线单页双态交付）。
 
-当前为**第五轮终评通过 + 省市级全链路扩展版**（主库数据版本 `f7f673de79a38699`，离线单页 SHA-256 `09dd5ca7bf9c0619a7a3e6500db2adad32f8d7857d64b19f5e2c5c6f0ba0967b`）。全部五轮记录与历史失败对照见 `../ledger.jsonl`、`../PROGRESS.md` 与 `../logs/R5/gemini-224-review.md`；省市级 M1–M5 五大环节 × 每环节 3 轮 Actor-Critic 对抗优化账本见 `../logs/R6_SCALE/actor_critic_ledger.jsonl`。
+当前为**第五轮终评通过 + 省市级全链路扩展版**（主库数据版本 `f7f673de79a38699`，离线单页 SHA-256 `ad52034f1f8bb3b57f6eef722b916933eaa5bd26002c17fc5d876637dc6c9ff7`）。全部五轮记录与历史失败对照见 `../ledger.jsonl`、`../PROGRESS.md` 与 `../logs/R5/gemini-224-review.md`；省市级 M1–M5 五大环节 × 每环节 3 轮 Actor-Critic 对抗优化账本见 `../logs/R6_SCALE/actor_critic_ledger.jsonl`。
 
 ## 核心数据规模与严格隔离边界
 
@@ -32,7 +32,7 @@ python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --b
 
 亦可在激活虚拟环境后运行 `bash run_mac_linux.sh`（macOS/Linux）或 `run_windows.bat`（Windows）。
 
-## Fork 即用：实时采集、人工复核与多端自动同步（「我更新、他同步」）
+## Fork 即用：实时采集、人工复核与多端自动同步（「多端自动同步」）
 
 工程已内置零额外依赖的公开源实时采集器（`services/live_collector.py`）、多端实时同步服务（`scripts/live_sync_server.py`）与 GitHub Actions 定时采集工作流（`.github/workflows/auto_crawl_and_sync.yml`）：
 

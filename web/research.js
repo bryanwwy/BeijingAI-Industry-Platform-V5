@@ -163,6 +163,7 @@ function options(arr){
   return arr.map(([v,label])=>`<option value="${escapeText(v)}">${escapeText(label)}</option>`).join("");
 }
 function savePub(cc){
+  if(!requireRole("researcher","保存企业研究标注"))return;
   const r=DB.publicRows.find(x=>x.credit_code===cc);
   if(!r||!verifyGB32100(cc).ok)return;
   r.tags=$("tag-"+cc).value.trim();r.segment_code=$("seg-"+cc).value;
@@ -170,6 +171,7 @@ function savePub(cc){
   saveState(true);renderPublic();
   if(typeof pushSharedAnnotation==="function")pushSharedAnnotation(cc,{tags:r.tags,segment_code:r.segment_code});
   $("pub-total").textContent+="　·　已更新研究标注并同步动态权重";
+  if(typeof showToast==="function")showToast(`✅ 已保存「${r.enterprise_name}」的研究环节与标注`);
 }
 function renderPublic(){
   const rows=pubRows(), qs=rows.flatMap(x=>x.qualifications);
@@ -181,26 +183,32 @@ function renderPublic(){
     const counts=[...new Set(values)].map(v=>[v,values.filter(x=>x===v).length]).sort((a,b)=>b[1]-a[1]);
     return `<div><h3>${title}</h3>${counts.map(([v,n])=>`<button class="barlist" aria-pressed="${$("pub-"+key).value===v}" data-choice="${escapeText(v)}" onclick="filterPub('${key}',this.dataset.choice)"><span>${escapeText(SEGMENT_KEYWORDS[v]?.name||v)}</span><span style="width:30%"><i style="width:${n/rows.length*100}%"></i></span><b>${n}</b></button>`).join("")}</div>`;
   }).join("");
+  const canEditPub=canRole("researcher");
+  const starSet=typeof starredCodes==="function"?starredCodes():new Set();
   $("pub-list").innerHTML=rows.map(r=>{
     const cc=r.credit_code;
     const evt=SOURCE_NOTES[cc];
     const basis=areaBasis(r);
     const six=(typeof PUBLIC_SIXDIM!=="undefined"&&PUBLIC_SIXDIM[cc])||null;
-    const fmtVal=(v,unit="")=>v==null?"未公开披露 (NULL)":`${v}${unit}`;
-    const sixCard=six?`<div style="margin:8px 0;padding:8px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;font-size:12px"><b>六维实证档案 · ${escapeText(six.report_period)}</b>（<a href="${escapeText(six.source_url)}" target="_blank" rel="noopener noreferrer">核验来源 ↗</a>）<br>① 资质认定：${escapeText(six.qual_detail)}<br>② 基础登记：成立 ${escapeText(six.founded_date||"待核")} · ${escapeText(six.listing_status)}（${escapeText(six.stock_code)}）<br>③ 创新要素：高企 ${escapeText(six.high_tech_status)} · 发明专利 ${escapeText(fmtVal(six.invention_patents," 项"))} · 研发投入 ${escapeText(fmtVal(six.rd_expense_wan," 万元"))} · ${escapeText(six.rd_institution||"未披露")}<br>④ 经营成长：年报营收 ${escapeText(fmtVal(six.revenue_yi," 亿元"))} · ${escapeText(six.financing_round||"未披露")}<br>⑤ 人才要素：研发人数 ${escapeText(fmtVal(six.rd_headcount," 人"))} · 研发占比 ${escapeText(fmtVal(six.rd_ratio_pct,"%"))} · ${escapeText(six.talent_note||"未披露")}<br>⑥ 产业链定位：${escapeText(six.chain_role_note)}<br><small style="color:#64748b">定位依据：${escapeText(six.source_locator)}</small></div>`:"";
-    const extraNote=evt ? `<p>独立补充材料 · 不计入原产品核验<br>${escapeText(evt.detail)} <a href="${escapeText(evt.url)}" target="_blank" rel="noopener noreferrer">${escapeText(evt.title)} ↗</a></p>` : "";
-    return `<details class="panel"><summary><b>${escapeText(r.enterprise_name)}</b><span>${escapeText(r.district)}（${escapeText(basis)}）　·　${escapeText(r.product)}</span><span>${r.qualifications.map(q=>`<span class="tag-chip">${q}</span>`).join("")}${six?'<span class="tag-chip" style="background:#dbeafe;color:#1e3a8a">六维实证</span>':""}</span><span>${escapeText(r.proof_kind)} · ${escapeText(r.tags)}　查看依据 ＋</span></summary>
+    const isStarred=starSet.has(cc);
+    const fmtVal=(v,unit="")=>v==null?"暂未披露":`${v}${unit}`;
+    const sixCard=six?`<div style="margin:8px 0;padding:8px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;font-size:12px"><b>六维实证档案 · ${escapeText(six.report_period)}</b>（<a href="${escapeText(six.source_url)}" target="_blank" rel="noopener noreferrer">查看来源 ↗</a>）<br>① 资质认定：${escapeText(six.qual_detail)}<br>② 基础登记：成立 ${escapeText(six.founded_date||"待补充")} · ${escapeText(six.listing_status)}（${escapeText(six.stock_code)}）<br>③ 创新要素：高企 ${escapeText(six.high_tech_status)} · 发明专利 ${escapeText(fmtVal(six.invention_patents," 项"))} · 研发投入 ${escapeText(fmtVal(six.rd_expense_wan," 万元"))} · ${escapeText(six.rd_institution||"暂未披露")}<br>④ 经营成长：年报营收 ${escapeText(fmtVal(six.revenue_yi," 亿元"))} · ${escapeText(six.financing_round||"暂未披露")}<br>⑤ 人才要素：研发人数 ${escapeText(fmtVal(six.rd_headcount," 人"))} · 研发占比 ${escapeText(fmtVal(six.rd_ratio_pct,"%"))} · ${escapeText(six.talent_note||"暂未披露")}<br>⑥ 产业链定位：${escapeText(six.chain_role_note)}<br><small style="color:#64748b">定位依据：${escapeText(six.source_locator)}</small></div>`:"";
+    const extraNote=evt ? `<p>补充动态：${escapeText(evt.detail)} <a href="${escapeText(evt.url)}" target="_blank" rel="noopener noreferrer">${escapeText(evt.title)} ↗</a></p>` : "";
+    const editControls=canEditPub
+      ? `<label>研究环节 <select id="seg-${cc}">${DB.taxonomy.map(t=>`<option value="${t.segment_code}" ${t.segment_code===r.segment_code?"selected":""}>${t.segment_name}</option>`).join("")}</select></label>
+         <label>研究标签 <input type="text" id="tag-${cc}" value="${escapeText(r.tags)}"></label>
+         <button class="btn btn-primary" onclick="savePub('${cc}')">保存研究标注</button>`
+      : `<span style="font-size:12px;color:#64748b">👁️ 当前为只读视图（切换为研究员及以上身份可修订标注）</span>`;
+    return `<details class="panel"><summary><b>${escapeText(r.enterprise_name)}</b><span>${escapeText(r.district)}（${escapeText(basis)}）　·　${escapeText(r.product)}</span><span>${r.qualifications.map(q=>`<span class="tag-chip">${q}</span>`).join("")}${six?'<span class="tag-chip" style="background:#dbeafe;color:#1e3a8a">六维实证</span>':""}</span><span>${escapeText(r.proof_kind)} · ${escapeText(r.tags)}　查看详情 ＋</span></summary>
     <p>${cc}　·　${escapeText(r.identity_basis)}　·　${escapeText(basis)}　·　${escapeText(r.period)}　·　${escapeText(r.note)}</p>
     ${sixCard}
     ${extraNote}
     ${r.proof_locator!==r.note?`<p>${escapeText(r.proof_kind)}　·　${escapeText(r.proof_locator)}</p>`:""}
     <p>${[["source","身份依据"],["registration","登记信息"],["extra","补充依据"],["proof_url","AI 关联依据"]]
-    .filter(([k])=>k!=="proof_url"||![r.source,r.registration,r.extra].includes(r[k])).map(([k,t])=>r[k]?`<a href="${escapeText(r[k])}" target="_blank" rel="noopener noreferrer">${t} ↗</a>`:"").join("")}联网打开原文</p>
-    <div class="ctrl-bar"><label>研究环节 <select id="seg-${cc}">${DB.taxonomy.map(t=>`<option value="${t.segment_code}" ${t.segment_code===r.segment_code?"selected":""}>${t.segment_name}</option>`).join("")}</select></label>
-    <label>研究标签 <input type="text" id="tag-${cc}" value="${escapeText(r.tags)}"></label>
-    <button class="btn btn-primary" onclick="savePub('${cc}')">保存研究标注</button>
+    .filter(([k])=>k!=="proof_url"||![r.source,r.registration,r.extra].includes(r[k])).map(([k,t])=>r[k]?`<a href="${escapeText(r[k])}" target="_blank" rel="noopener noreferrer">${t} ↗</a>`:"").join("")}</p>
+    <div class="ctrl-bar">${editControls}
     <button class="btn btn-outline" onclick="openProfile360('${cc}')">360° 全景画像</button>
-    <button class="btn btn-outline" onclick="starPub('${cc}')">⭐ 关注反馈</button></div></details>`;
+    <button class="btn btn-outline${isStarred?" star-active":""}" data-star-cc="${cc}" data-star-mode="list" onclick="starPub('${cc}')">${isStarred?"★ 已关注":"⭐ 关注反馈"}</button></div></details>`;
   }).join("")||"<div class='panel'>没有符合条件的企业，请清空条件。</div>";
 }
 function filterPub(k,v){const box=$("pub-"+k);box.value=box.value===v?"":v;renderPublic()}
@@ -320,11 +328,11 @@ function executeBatchUpsert(records){
   return {ins,upd,low,rejected,skippedEdges:skipped.length};
 }
 function renderActive(){
-  if(current==="tab-macro"){renderThreeDistributions();renderSankey();renderLQAndHHI()}
-  if(current==="tab-pk"){initPKSelectors();renderPKArena()}
-  if(current==="tab-weak")renderWeakLinks();
-  if(current==="tab-sandbox")renderSandbox();
-  if(current==="tab-graph"){initGraphSelectors();renderSupplyGraph()}
+  if(current==="tab-macro"){renderThreeDistributions();renderSankey();if(typeof renderCrossMatrixExtra==="function")renderCrossMatrixExtra();else renderLQAndHHI();if(typeof renderTimeTrendsAndParks==="function")renderTimeTrendsAndParks()}
+  if(current==="tab-pk"){initPKSelectors();renderPKArena();if(typeof renderFourLeaderboards==="function"&&pkSubView==="boards")renderFourLeaderboards()}
+  if(current==="tab-weak"){renderWeakLinks();if(typeof renderWeakActionList==="function")renderWeakActionList()}
+  if(current==="tab-sandbox"){renderSandbox();if(typeof renderPolicyMatchView==="function"&&sandboxSubView==="match")renderPolicyMatchView()}
+  if(current==="tab-graph"){initGraphSelectors();renderSupplyGraph();if(typeof renderChainThreeLayerTree==="function"&&graphSubView==="tree")renderChainThreeLayerTree();if(typeof renderLinkPredictions==="function"&&graphSubView==="pred")renderLinkPredictions()}
   if(current==="tab-dir"){renderDirectory();renderReviewAndAudit()}
 }
 function refreshAllViews(){
@@ -332,9 +340,14 @@ function refreshAllViews(){
 }
 window.addEventListener("DOMContentLoaded",()=>{
   restore();
+  const savedRole=localStorage.getItem(storageKey+"-role");
+  const savedUser=localStorage.getItem(storageKey+"-user");
+  if(savedRole&&$("collab-role"))$("collab-role").value=savedRole;
+  if(savedUser&&$("collab-user"))$("collab-user").value=savedUser;
   $("pub-d").innerHTML=options([["","全部区域"],...[...new Set(DB.publicRows.map(r=>r.district))].map(x=>[x,x])]);
   $("pub-s").innerHTML=options([["","全部环节"],...DB.taxonomy.map(x=>[x.segment_code,x.segment_name])]);
   $("pub-q").innerHTML=options([["","全部身份"],...TIER_ORDER.slice(0,4).map(x=>[x,x])]);
+  applyRoleUI(false);
   renderPublic();
 });
 
@@ -414,10 +427,12 @@ function loadRosterIndMap(){
   try{return JSON.parse(localStorage.getItem(storageKey+"-ind")||"{}")}catch{return {}}
 }
 function setRosterInd(cc,val){
+  if(!requireRole("researcher","修正名录行业分类"))return;
   const m=loadRosterIndMap();
   if(!val)delete m[cc];else m[cc]=val;
   try{localStorage.setItem(storageKey+"-ind",JSON.stringify(m))}catch{}
   renderRoster(directoryPage);
+  if(typeof showToast==="function")showToast(val?`✅ 已将行业归类修正为「${val}」`:"已恢复名称初筛行业");
 }
 function rosterIndustryOf(name,cc,proof,indMap){
   if(hasProfile(proof))return "人工智能（已核入库）";
@@ -473,6 +488,7 @@ function renderRoster(page=0){
   $("dir-next").disabled=directoryPage+1>=pages;
   $("directory-download").disabled=!rows.length;
   $("dir-wrap").scrollTop=0;
+  const canEditRoster=canRole("researcher");
   const editOpts=ROSTER_IND_LIST.filter(x=>x!=="人工智能（已核入库）");
   $("dir-rows").innerHTML=rows.slice(directoryPage*size,(directoryPage+1)*size).map(([b,n,name,cc,d,proof])=>{
     let cell="";
@@ -485,7 +501,7 @@ function renderRoster(page=0){
       const st=ROSTER_IND_STYLE[ind]||"background:#f1f5f9;color:#475569";
       const tagNote=manual?"已人工修正":"名称初筛";
       const prefix=proof==="同码异名待核"?`<span class="tag-chip" style="background:#fee2e2;color:#991b1b">同码异名待核</span> `:"";
-      const sel=`<select aria-label="修正行业" style="font-size:11px;padding:1px 4px;border:1px solid #cbd5e1;border-radius:4px;color:#475569;margin-left:4px" onchange="setRosterInd('${cc}',this.value)"><option value="">${manual?"恢复名称初筛":"修正行业…"}</option>${editOpts.map(v=>`<option value="${escapeText(v)}"${manual===v?" selected":""}>${escapeText(v)}</option>`).join("")}</select>`;
+      const sel=canEditRoster?`<select aria-label="修正行业" style="font-size:11px;padding:1px 4px;border:1px solid #cbd5e1;border-radius:4px;color:#475569;margin-left:4px" onchange="setRosterInd('${cc}',this.value)"><option value="">${manual?"恢复名称初筛":"修正行业…"}</option>${editOpts.map(v=>`<option value="${escapeText(v)}"${manual===v?" selected":""}>${escapeText(v)}</option>`).join("")}</select>`:"";
       cell=`${prefix}<span class="tag-chip" style="${st}">${escapeText(ind)}</span> <small style="color:#64748b;font-size:11px">${tagNote}</small>${sel}`;
     }
     return `<tr><td>${ROSTER.batches[b-1].title} / ${n}</td><td>${escapeText(name)}</td><td>${cc}</td><td>${ROSTER.batches[b-1].area}</td><td>${escapeText(d)}</td><td>${cell}</td></tr>`;
@@ -528,6 +544,7 @@ function applyRosterIndustryCSVText(text){
   return {updated,skipped};
 }
 function handleRosterIndustryCSV(ev){
+  if(!requireRole("researcher","导入行业补全 CSV"))return;
   const file=ev.target?.files?.[0];if(!file)return;
   const reader=new FileReader();
   reader.onload=()=>{
@@ -576,11 +593,74 @@ function toggleLiveSyncPanel(force){
     }
   }
 }
+// ==================== 4-Role Live RBAC Engine & Real-Time Sync ====================
+const ROLE_RANK={viewer:1,researcher:2,reviewer:3,admin:4};
+const ROLE_META={
+  viewer:{label:"领导只读",icon:"👁️",desc:"可浏览全部图表、360° 画像、对比分析、模拟推演及导出 Word/CSV 报告；所有数据编辑、关系维护、复核审批与审计流水已自动隐藏保护。"},
+  researcher:{label:"研究员",icon:"🔬",desc:"已开放：企业研究标注、名录行业修正与 CSV 补全、360° 指标编辑、批量打标、上下游关系维护台及数据导入；不可执行专家审批或触发采集。"},
+  reviewer:{label:"专家审核员",icon:"✅",desc:"已开放：研究员全部功能 + 跨界企业复核锁定、待审队列通过/驳回审批、以及完整数据变更审计流水查阅。"},
+  admin:{label:"系统管理员",icon:"🛡️",desc:"已开放全部权限：含在线数据采集触发、审核发布、系统库重置、高级同步源配置及数据治理审计流水导出。"}
+};
+function getCurrentRole(){
+  const v=$("collab-role")?.value;
+  return ROLE_RANK[v]?v:"admin";
+}
+function canRole(minRole){
+  return (ROLE_RANK[getCurrentRole()]||4)>=(ROLE_RANK[minRole]||1);
+}
+function currentRoleLabel(){
+  const r=getCurrentRole(), u=($("collab-user")?.value||"").trim()||"规划所研究员";
+  return `${ROLE_META[r].label} · ${u}`;
+}
+function requireRole(minRole,actionName){
+  if(canRole(minRole))return true;
+  const need=ROLE_META[minRole]?.label||minRole;
+  if(typeof showToast==="function")showToast(`🔒 「${actionName||"该操作"}」需要【${need}】及以上身份，请在右上角切换协作身份`,true);
+  return false;
+}
+function applyRoleUI(notify=false){
+  const role=getCurrentRole(), meta=ROLE_META[role];
+  const user=($("collab-user")?.value||"").trim()||"规划所研究员";
+  try{localStorage.setItem(storageKey+"-role",role);localStorage.setItem(storageKey+"-user",user);}catch{}
+  if($("hdr-role-btn"))$("hdr-role-btn").textContent=`${meta.icon} 身份：${meta.label} ▾`;
+  if($("role-perm-summary"))$("role-perm-summary").innerHTML=`<b>${meta.icon} 当前生效权限【${meta.label} · ${escapeText(user)}】：</b>${meta.desc}`;
+  if(typeof document!=="undefined"&&document.querySelectorAll){
+    document.querySelectorAll("[data-role-min]").forEach(el=>{
+      const req=el.getAttribute?.("data-role-min");
+      const allowed=canRole(req);
+      if(el.style)el.style.display=allowed?"":"none";
+    });
+  }
+  const lockMsg=$("sync-role-lock-msg"), adminCtrl=$("sync-admin-controls");
+  if(lockMsg&&adminCtrl){
+    if(!canRole("reviewer")){
+      lockMsg.style.display="block";
+      lockMsg.textContent=`🔒 当前身份为【${meta.label}】，在线采集与审核发布功能仅对「专家审核员」及「系统管理员」开放。`;
+      adminCtrl.style.display="none";
+    }else{
+      lockMsg.style.display="none";
+      adminCtrl.style.display="block";
+    }
+  }
+  if($("public")&&!$("public").hidden)renderPublic();
+  if($("roster")&&!$("roster").hidden)renderRoster(directoryPage);
+  if(typeof p360CurrentCode!=="undefined"&&p360CurrentCode&&$("profile-360-panel")&&!$("profile-360-panel").hidden){
+    openProfile360(p360CurrentCode,p360ActiveTab);
+  }
+  if(typeof renderReviewAndAudit==="function")renderReviewAndAudit();
+  if($("demo")&&!$("demo").hidden){
+    if(typeof renderSupplyGraph==="function"&&current==="tab-graph")renderSupplyGraph();
+  }
+  if(notify&&typeof showToast==="function"){
+    showToast(`${meta.icon} 已切换为【${meta.label}】视图，全站功能按钮与治理权限已实时更新`);
+  }
+}
+
 function renderSyncAnnouncements(){
   const box=$("sync-ann-box");if(!box)return;
   const list=liveSyncState.announcements;
   if(!list.length){box.innerHTML="";return;}
-  box.innerHTML=`<div style="font-weight:700;color:#0f2942;margin-bottom:4px">📢 已审核同步的最新公开动态（${list.length} 条）</div>`
+  box.innerHTML=`<div style="font-weight:700;color:#0f2942;margin-bottom:4px">📢 最新已审核公开动态（${list.length} 条）</div>`
     +list.slice(0,8).map(a=>`<div style="padding:4px 6px;border-bottom:1px solid #e2e8f0"><span class="tag-chip" style="background:#dbeafe;color:#1e3a8a">${escapeText(a.category||"公告")}</span> <b>${escapeText(a.published_date||"")}</b> ${escapeText(a.title||"")} ${a.source_url?`<a href="${escapeText(a.source_url)}" target="_blank" rel="noopener noreferrer">原文 ↗</a>`:""}</div>`).join("");
 }
 function collabHeaders(){
@@ -636,17 +716,17 @@ function applyLiveSyncFeed(feed){
 async function pullLiveSyncFeed(verbose=false){
   if(typeof fetch!=="function")return;
   const url=($("sync-feed-url")?.value||"").trim()||defaultHostedFeedUrl();
-  if(!url){if($("sync-status-msg"))$("sync-status-msg").textContent="请先填入同步源 URL（如本地服务 http://127.0.0.1:8765/api/v1/sync/feed 或 GitHub Raw JSON 链接）。";return;}
+  if(!url){if($("sync-status-msg"))$("sync-status-msg").textContent="当前为离线本地模式，如需在线同步请在高级配置中填入数据同步地址。";return;}
   try{localStorage.setItem(storageKey+"-sync-url",url);}catch{}
   try{
     const resp=await fetch(url+(url.includes("?")?"&":"?")+"_ts="+Date.now(),{cache:"no-store"});
     if(!resp.ok)throw Error("HTTP "+resp.status);
     const feed=await resp.json();
     const res=applyLiveSyncFeed(feed);
-    if(verbose&&typeof showToast==="function")showToast(`✅ 同步成功：当前版本 v${res.version}（企业 ${res.enterprises} / 公告 ${res.announcements}）`);
+    if(verbose&&typeof showToast==="function")showToast(`✅ 已拉取最新公开动态：版本 v${res.version}（企业 ${res.enterprises} / 公告 ${res.announcements}）`);
   }catch(err){
-    if($("sync-badge")){$("sync-badge").textContent="同步连接失败";$("sync-badge").style.background="#fee2e2";$("sync-badge").style.color="#991b1b";}
-    if($("sync-status-msg"))$("sync-status-msg").textContent="同步失败："+err.message+"（请确认 live_sync_server.py 已启动或 GitHub Raw 链接可访问）";
+    if($("sync-badge")){$("sync-badge").textContent="连接暂不可用";$("sync-badge").style.background="#fee2e2";$("sync-badge").style.color="#991b1b";}
+    if($("sync-status-msg"))$("sync-status-msg").textContent="暂未连接到在线同步源（"+err.message+"），离线浏览与本地分析不受影响。";
   }
 }
 function toggleAutoSync(){
@@ -654,7 +734,7 @@ function toggleAutoSync(){
   if(liveSyncState.autoTimer||liveSyncState.sse){
     if(liveSyncState.autoTimer){clearInterval(liveSyncState.autoTimer);liveSyncState.autoTimer=null;}
     if(liveSyncState.sse){liveSyncState.sse.close();liveSyncState.sse=null;}
-    if(btn)btn.textContent="开启实时自动同步";
+    if(btn)btn.textContent="开启定时自动刷新";
     return;
   }
   pullLiveSyncFeed(false);
@@ -669,13 +749,39 @@ function toggleAutoSync(){
     }catch{}
   }
   liveSyncState.autoTimer=setInterval(()=>pullLiveSyncFeed(false),15000);
-  if(btn)btn.textContent="⏹ 停止自动同步（已开启）";
+  if(btn)btn.textContent="⏹ 停止自动刷新（运行中）";
 }
 async function triggerLiveCrawl(){
+  if(!requireRole("admin","发起数据采集更新"))return;
   if(typeof fetch!=="function")return;
   const base=detectSyncBase();
-  if(!base){$("crawl-result-msg").textContent="请先运行 python scripts/live_sync_server.py 并在浏览器打开服务地址（或在左侧填入同步服务地址）。";return;}
-  $("crawl-result-msg").textContent="⏳ 正在执行合规公开源实时采集，请稍候…";
+  if(!base){
+    // Online static GitHub Pages mode: immediately pull live feed & check latest cloud auto-crawl status!
+    $("crawl-result-msg").textContent="⏳ 正在拉取最新云端采集结果并检查自动采集任务状态…";
+    await pullLiveSyncFeed(false);
+    try{
+      const ghResp=await fetch("https://api.github.com/repos/bryanwwy/BeijingAI-Industry-Platform-V5/actions/runs?per_page=3",{cache:"no-store"});
+      if(ghResp.ok){
+        const gh=await ghResp.json();
+        const runs=(gh.workflow_runs||[]).slice(0,3);
+        const box=$("remote-review-box");
+        if(runs.length&&box){
+          box.innerHTML=`<div style="font-weight:700;color:#0f2942;margin-bottom:4px">☁️ 云端定时采集任务最近记录</div>`+runs.map(r=>`<div style="padding:5px 7px;border:1px solid #e2e8f0;border-radius:6px;margin-bottom:5px;background:#f8fafc">
+            <b>${escapeText(r.name||"自动采集任务")}</b> · <span class="tag-chip" style="background:${r.conclusion==="success"?"#dcfce7":"#fef3c7"};color:${r.conclusion==="success"?"#166534":"#92400e"}">${escapeText(r.conclusion||r.status||"运行中")}</span>
+            <span style="color:#64748b;margin-left:6px">${escapeText((r.updated_at||"").replace("T"," ").slice(0,16))}</span>
+            ${r.html_url?`<a style="margin-left:6px" href="${escapeText(r.html_url)}" target="_blank" rel="noopener noreferrer">查看详情 ↗</a>`:""}
+          </div>`).join("");
+        }
+        $("crawl-result-msg").textContent="✅ 已同步最新公开动态与云端定时任务状态。如需立即在云端重新抓取外部官网，点击右侧「云端定时采集面板 ↗」一键触发即可。";
+        showToast?.("✅ 已刷新最新云端公开动态与定时采集状态");
+        return;
+      }
+    }catch{}
+    $("crawl-result-msg").textContent="✅ 已同步最新公开动态。点击右侧「云端定时采集面板 ↗」可在云端一键启动新一轮官网采集。";
+    showToast?.("✅ 已同步最新公开动态");
+    return;
+  }
+  $("crawl-result-msg").textContent="⏳ 正在采集最新公开动态，请稍候…";
   try{
     const url=($("crawl-custom-url")?.value||"").trim();
     const category=$("crawl-cat")?.value||"产业链";
@@ -683,8 +789,9 @@ async function triggerLiveCrawl(){
     const data=await resp.json();
     if(!resp.ok)throw Error(data.error||("HTTP "+resp.status));
     const run=data.run||{};
-    $("crawl-result-msg").textContent=`✅ 采集完成（${run.ran_at||""}）：新增待人工审核线索 ${run.total_added||0} 条。`;
+    $("crawl-result-msg").textContent=`✅ 采集完成（${run.ran_at||""}）：新增待审线索 ${run.total_added||0} 条。`;
     loadRemoteReviewQueue();
+    showToast?.(`✅ 采集完成，新增待审线索 ${run.total_added||0} 条`);
   }catch(err){
     $("crawl-result-msg").textContent="采集请求失败："+err.message;
   }
@@ -692,36 +799,42 @@ async function triggerLiveCrawl(){
 async function loadRemoteReviewQueue(){
   if(typeof fetch!=="function")return;
   const base=detectSyncBase(), box=$("remote-review-box");
-  if(!base||!box)return;
+  if(!box)return;
+  if(!base){
+    box.innerHTML=`<div style="color:#475569;padding:6px;background:#f8fafc;border-radius:6px">当前连接在线公开动态源。云端定时采集发现的新线索会自动生成审核清单，点击上方「云端定时采集面板 ↗」即可查看或一键触发新一轮采集。</div>`;
+    return;
+  }
   try{
     const resp=await fetch(base+"/api/v1/review/queue?status=pending",{cache:"no-store"});
     if(!resp.ok)throw Error("HTTP "+resp.status);
     const data=await resp.json();
     const items=data.items||[];
-    if(!items.length){box.innerHTML="<div style='color:#64748b'>当前暂无待人工审核线索。点击上方「立即实时采集」获取最新公开动态。</div>";return;}
+    if(!items.length){box.innerHTML="<div style='color:#64748b'>当前暂无待审线索，点击上方「立即采集更新」检查最新动态。</div>";return;}
+    const canApp=canRole("reviewer");
     box.innerHTML=items.map(it=>`<div style="padding:6px 8px;border:1px solid #e2e8f0;border-radius:6px;margin-bottom:6px;background:#f8fafc">
       <div><span class="tag-chip" style="background:#fef3c7;color:#92400e">${escapeText(it.category||"线索")}</span> <b>${escapeText(it.title||it.enterprise_name||it.item_id)}</b></div>
-      <div style="color:#475569;margin:3px 0">AI 初判环节：<b>${escapeText(it.ai_segment_name||"")}</b>（置信度 ${it.ai_confidence??"-"}）${it.needs_manual_warning?` ｜ <b style="color:#dc2626">${escapeText(it.needs_manual_warning)}</b>`:""}</div>
+      <div style="color:#475569;margin:3px 0">智能初判环节：<b>${escapeText(it.ai_segment_name||"")}</b>（匹配度 ${it.ai_confidence??"-"}）${it.needs_manual_warning?` ｜ <b style="color:#dc2626">${escapeText(it.needs_manual_warning)}</b>`:""}</div>
       <div style="display:flex;gap:6px;align-items:center;margin-top:4px">
         ${it.source_url?`<a href="${escapeText(it.source_url)}" target="_blank" rel="noopener noreferrer">来源原文 ↗</a>`:""}
-        <button class="btn btn-sm btn-primary" onclick="submitRemoteReview('${escapeText(it.item_id)}',true)">✅ 审核通过并全端同步</button>
-        <button class="btn btn-sm btn-outline" onclick="submitRemoteReview('${escapeText(it.item_id)}',false)">✕ 驳回</button>
+        ${canApp?`<button class="btn btn-sm btn-primary" onclick="submitRemoteReview('${escapeText(it.item_id)}',true)">✅ 审核通过并发布</button>
+        <button class="btn btn-sm btn-outline" onclick="submitRemoteReview('${escapeText(it.item_id)}',false)">✕ 驳回</button>`:""}
       </div>
     </div>`).join("");
   }catch(err){
-    box.innerHTML=`<div style="color:#64748b">未检测到本地/云端采集服务（${escapeText(err.message)}）。</div>`;
+    box.innerHTML=`<div style="color:#64748b">待审队列暂未连接（${escapeText(err.message)}）。</div>`;
   }
 }
 async function submitRemoteReview(itemId,approve){
+  if(!requireRole("reviewer","审批待审线索"))return;
   const base=detectSyncBase();if(!base||typeof fetch!=="function")return;
   try{
     const resp=await fetch(base+(approve?"/api/v1/review/approve":"/api/v1/review/reject"),{
       method:"POST",headers:collabHeaders(),
-      body:JSON.stringify({item_id:itemId,reviewer:($("collab-user")?.value?.trim()||"管理员")})
+      body:JSON.stringify({item_id:itemId,reviewer:($("collab-user")?.value?.trim()||"审核员")})
     });
     const data=await resp.json();
     if(!resp.ok)throw Error(data.error||("HTTP "+resp.status));
-    $("crawl-result-msg").textContent=approve?`✅ 已审核通过并发布至 v${data.result?.feed_version}，所有已连接客户端将自动同步！`:"已驳回该条线索。";
+    $("crawl-result-msg").textContent=approve?`✅ 已审核通过并发布至 v${data.result?.feed_version}，全员页面将自动刷新！`:"已驳回该条线索。";
     loadRemoteReviewQueue();
     if(approve)pullLiveSyncFeed(true);
   }catch(err){
