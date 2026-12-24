@@ -278,9 +278,10 @@ input[type="range"] { accent-color: var(--navy); cursor: pointer; }
 <header class="top-header">
 <div class="brand-block"><h1>北京人工智能产业链 · 企业画像</h1><p>北京市人工智能产业链研究工作台</p></div>
 <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
-  <button class="role-pill-hdr" onclick="openCockpitOverlay()" title="一屏掌握核心指标、区域分布、短板与四张重点榜单">📺 领导驾驶舱</button>
+  <button class="role-pill-hdr" onclick="openCockpitOverlay()" title="一屏掌握核心指标、区域地图、短板与重点榜单">📺 领导驾驶舱</button>
+  <button id="hdr-tickets-btn" class="role-pill-hdr" onclick="openTicketsModal()" title="企业走访调研、诉求跟进与风险预警闭环工单">📋 走访与工单</button>
   <button class="role-pill-hdr" onclick="openGovDictModal('tags')" title="标签体系、分类维度、产业链三级字典与指标口径">📖 治理字典</button>
-  <button id="hdr-role-btn" class="role-pill-hdr" onclick="toggleLiveSyncPanel(true)" title="点击切换协作身份，页面权限与操作按钮实时变化">👤 身份：系统管理员 ▾</button>
+  <button id="hdr-role-btn" class="role-pill-hdr" onclick="openAuthModal()" title="点击登录或切换授权账号">🔐 身份：系统管理员 ▾</button>
   <div class="scope-toggle-grp"><button id="mode-p" class="scope-pill active" onclick="useMode(true)">公开披露</button><button id="mode-r" class="scope-pill" onclick="showRoster()">认定名录</button><button id="mode-f" class="scope-pill" onclick="showFilings()">AI 服务索引</button><button id="mode-d" class="scope-pill" onclick="useMode(false)">深度分析</button><button id="mode-sync" class="scope-pill" onclick="toggleLiveSyncPanel()">协作与同步</button></div>
 </div>
 </header>
@@ -289,8 +290,10 @@ input[type="range"] { accent-color: var(--navy); cursor: pointer; }
   <input id="smart-qa-input" type="text" placeholder="输入自然语言问题，如：海淀区大模型企业有哪些 / 寒武纪的上下游 / 最薄弱的环节 / 符合算力券政策的企业" style="flex:1;min-width:240px;padding:5px 9px;font-size:12px" onkeydown="if(event.key==='Enter')runSmartQA()">
   <button class="btn btn-sm btn-primary" onclick="runSmartQA()">立即查询</button>
   <button class="btn btn-sm btn-outline" onclick="runSmartQA('海淀区大模型企业有哪些')">海淀大模型</button>
+  <button class="btn btn-sm btn-outline" onclick="runSmartQA('对比海淀和朝阳')">海淀vs朝阳</button>
   <button class="btn btn-sm btn-outline" onclick="runSmartQA('寒武纪的上下游')">寒武纪上下游</button>
   <button class="btn btn-sm btn-outline" onclick="runSmartQA('最薄弱的产业链环节')">最薄弱环节</button>
+  <button class="btn btn-sm btn-outline" onclick="runSmartQA('专利前5名')">专利Top5</button>
   <button class="btn btn-sm btn-outline" onclick="runSmartQA('哪些企业符合算力券政策')">算力券匹配</button>
 </div>
 <div id="smart-qa-output" class="qa-ans" hidden></div>
@@ -518,14 +521,29 @@ input[type="range"] { accent-color: var(--navy); cursor: pointer; }
       </div>
     </div>
 
-    <div class="panel">
-      <div class="panel-hdr">
-        <div>
-          <div class="panel-title">4. “北京市12区 — 产业链三大层 — 六类主体身份”三维结构流向图 (Sankey)</div>
-          <div class="panel-sub">随顶栏【全主体 / 纯优质中小企业】双口径开关动态实时重算</div>
+    <div class="row-2" style="grid-template-columns: 1fr 1.35fr; margin-bottom:12px;">
+      <div class="panel" style="margin-bottom:0;">
+        <div class="panel-hdr">
+          <div>
+            <div class="panel-title">🗺️ 北京市 16 区及经开区 AI 企业空间热力地图</div>
+            <div class="panel-sub">鼠标悬停查看各区企业数与主导赛道，点击任意行政区直达企业名单</div>
+          </div>
+          <select id="gis-source-sel" onchange="renderBeijingGISMap()">
+            <option value="public">口径：224 家公开核验企业</option>
+            <option value="scoped">口径：当前深度分析筛选范围</option>
+          </select>
         </div>
+        <div id="beijing-gis-map"></div>
       </div>
-      <div id="sankey-box" style="width:100%;overflow-x:auto;"></div>
+      <div class="panel" style="margin-bottom:0;">
+        <div class="panel-hdr">
+          <div>
+            <div class="panel-title">4. “北京市12区 — 产业链三大层 — 六类主体身份”三维结构流向图 (Sankey)</div>
+            <div class="panel-sub">随顶栏【全主体 / 纯优质中小企业】双口径开关动态实时重算</div>
+          </div>
+        </div>
+        <div id="sankey-box" style="width:100%;overflow-x:auto;"></div>
+      </div>
     </div>
 
     <details style="margin:0 0 10px;padding:9px 13px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;color:#334155;line-height:1.6">
@@ -1065,6 +1083,100 @@ input[type="range"] { accent-color: var(--navy); cursor: pointer; }
       </div>
     </div>
     <div id="cockpit-body"></div>
+  </div>
+</div>
+
+<!-- Real Authentication & Account Login Modal -->
+<div id="auth-modal" class="modal-backdrop" onclick="if(event.target===this)closeAuthModal()">
+  <div class="modal-card" style="width:min(520px,95vw)">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">🔐 账号认证与角色权限登录</div>
+        <div class="panel-sub">支持生产后端 PBKDF2 密码校验与 HMAC 签名令牌鉴权</div>
+      </div>
+      <button class="btn btn-sm btn-outline" onclick="closeAuthModal()">✕ 关闭</button>
+    </div>
+    <div id="auth-mode-hint" style="font-size:12px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:7px;padding:8px 11px;color:#1E3A8A;margin-bottom:10px;line-height:1.55"></div>
+    <div id="auth-current-box" style="display:none;justify-content:space-between;align-items:center;padding:8px 10px;background:#DCFCE7;border:1px solid #86EFAC;border-radius:7px;font-size:12px;color:#166534;margin-bottom:10px"></div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px">
+      <label style="font-size:12px;font-weight:600;color:#334155">登录账号<input id="auth-username" type="text" placeholder="输入账号（如 admin / reviewer / researcher / leader）" style="width:100%;margin-top:3px;padding:7px 9px"></label>
+      <label style="font-size:12px;font-weight:600;color:#334155">登录密码<input id="auth-password" type="password" placeholder="输入密码" style="width:100%;margin-top:3px;padding:7px 9px" onkeydown="if(event.key==='Enter')submitAuthLogin()"></label>
+      <div id="auth-err-msg" style="font-size:12px;color:#DC2626;min-height:16px"></div>
+      <button class="btn btn-primary" onclick="submitAuthLogin()" style="justify-content:center;padding:8px">登录并应用权限</button>
+    </div>
+    <div style="border-top:1px solid #E2E8F0;padding-top:9px;font-size:11.5px;color:#64748B">
+      <div style="margin-bottom:5px;font-weight:600;color:#334155">试运行测试账号一键填入（默认密码：<code>BeijingAI@2026</code>）：</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <button class="btn btn-sm btn-outline" onclick="quickFillLogin('admin','BeijingAI@2026')">🛡️ 管理员 (admin)</button>
+        <button class="btn btn-sm btn-outline" onclick="quickFillLogin('reviewer','BeijingAI@2026')">✅ 审核员 (reviewer)</button>
+        <button class="btn btn-sm btn-outline" onclick="quickFillLogin('researcher','BeijingAI@2026')">🔬 研究员 (researcher)</button>
+        <button class="btn btn-sm btn-outline" onclick="quickFillLogin('leader','BeijingAI@2026')">👁️ 领导只读 (leader)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Dynamic Policy Clause Builder Modal -->
+<div id="policy-builder-modal" class="modal-backdrop" onclick="if(event.target===this)closePolicyBuilderModal()">
+  <div class="modal-card" style="width:min(680px,96vw)">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">🎯 新增 / 配置结构化政策匹配条款</div>
+        <div class="panel-sub">自定义行业环节、专利、研发占比、梯度与关键词条件，保存后自动比对免申即享企业</div>
+      </div>
+      <button class="btn btn-sm btn-outline" onclick="closePolicyBuilderModal()">✕ 关闭</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:8px;margin-bottom:8px">
+      <div class="ctrl-item"><label>政策条款标题</label><input id="pb-title" type="text" placeholder="如：2026北京市具身智能首台套补贴"></div>
+      <div class="ctrl-item"><label>发布部门</label><input id="pb-dept" type="text" value="市经信局"></div>
+    </div>
+    <div class="ctrl-item" style="margin-bottom:8px"><label>扶持政策红利说明</label><input id="pb-benefit" type="text" placeholder="如：按首台套销售额 15% 给予最高 500 万元奖励"></div>
+    <div style="margin-bottom:8px"><label style="font-size:11.5px;font-weight:600;color:#475569">限定产业链环节（留空表示不限环节）：</label><div id="pb-segs" style="margin-top:4px;padding:6px 8px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px"></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">
+      <div class="ctrl-item"><label>最低发明专利（项）</label><input id="pb-min-pat" type="number" min="0" value="0"></div>
+      <div class="ctrl-item"><label>最低研发占比（%）</label><input id="pb-min-rd" type="number" min="0" max="100" value="0"></div>
+      <div class="ctrl-item"><label>限定培育梯队</label><select id="pb-tier"><option value="">不限梯队</option><option>专精特新“小巨人”企业</option><option>专精特新中小企业</option><option>创新型中小企业</option><option>产业链龙头企业</option><option>制造业单项冠军企业</option></select></div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+      <input id="pb-kw" type="text" placeholder="可选：主产品/标签必须含关键词（如 机器人）" style="flex:1;min-width:200px">
+      <label style="font-size:12px;display:flex;align-items:center;gap:4px"><input id="pb-no-ctr" type="checkbox"> 仅匹配尚无市级研发中心企业</label>
+    </div>
+    <button class="btn btn-primary" onclick="saveDynamicPolicy()" style="width:100%;justify-content:center">💾 保存政策条款并立即匹配企业名单</button>
+  </div>
+</div>
+
+<!-- Enterprise Visit & Risk Follow-up Tickets Modal -->
+<div id="tickets-modal" class="modal-backdrop" onclick="if(event.target===this)closeTicketsModal()">
+  <div class="modal-card wide">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">📋 企业走访调研与风险预警工单闭环中心</div>
+        <div class="panel-sub">支持企业实地走访记录、诉求分派、数据巡检核查与回访销号闭环（连接后端自动持久化落库）</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <select id="tk-filter-status" onchange="renderTicketsModal()" style="font-size:12px">
+          <option value="">全部状态</option><option value="待分派">待分派</option><option value="跟进中">跟进中</option><option value="已闭环">已闭环</option>
+        </select>
+        <button class="btn btn-sm btn-outline" onclick="closeTicketsModal()">✕ 关闭</button>
+      </div>
+    </div>
+    <div id="tk-create-box" style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:10px 12px;margin-bottom:10px">
+      <div style="font-weight:700;font-size:12.5px;color:#0F2942;margin-bottom:6px">＋ 发起新走访调研 / 风险核查工单</div>
+      <div style="display:grid;grid-template-columns:1.2fr 1fr 0.8fr 0.7fr 1fr;gap:6px;margin-bottom:6px">
+        <input id="tk-ent-name" type="text" placeholder="目标企业名称">
+        <input id="tk-cc" type="text" placeholder="信用代码（可选）">
+        <input id="tk-dist" type="text" placeholder="行政区如 海淀区">
+        <select id="tk-prio"><option value="高">高优先</option><option value="中" selected>中优先</option><option value="低">常规</option></select>
+        <select id="tk-type"><option value="重点企业走访">重点企业走访</option><option value="补链风险核查">补链风险核查</option><option value="梯队升格辅导">梯队升格辅导</option><option value="政策兑现回访">政策兑现回访</option></select>
+      </div>
+      <div style="display:grid;grid-template-columns:1.5fr 1fr 1.5fr auto;gap:6px">
+        <input id="tk-title" type="text" placeholder="工单事项标题（如：算力券兑现与场景需求走访）">
+        <input id="tk-assignee" type="text" placeholder="责任人/科室">
+        <input id="tk-notes" type="text" placeholder="走访背景或核查要点说明">
+        <button class="btn btn-sm btn-primary" onclick="submitNewTicket()">发起工单</button>
+      </div>
+    </div>
+    <div id="tickets-list-box"></div>
   </div>
 </div>
 

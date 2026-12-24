@@ -570,6 +570,7 @@ function openProfile360(cc,keepTab){
       <button class="btn btn-outline" onclick="stepProfile360(-1)">← 上一家</button>
       <button class="btn btn-outline" onclick="stepProfile360(1)">下一家 →</button>
       <button class="btn btn-primary" onclick="exportProfile360Docx('${cc}')">📄 导出 360° 简报(.docx)</button>
+      <button data-role-min="researcher" class="btn btn-outline" onclick="openTicketsModal({cc:'${cc}',name:'${escapeText(r.enterprise_name)}',district:'${escapeText(r.district)}'})">📝 发起走访工单</button>
       <button class="btn ${isStarred?"btn-outline star-active":"btn-primary"}" data-star-cc="${cc}" data-star-mode="360" onclick="starPub('${cc}')">${isStarred?"★ 已关注（已调权）":"⭐ 关注并调权"}</button>
       <button class="btn btn-outline" onclick="closeProfile360()">关闭画像</button>
     </div></div>

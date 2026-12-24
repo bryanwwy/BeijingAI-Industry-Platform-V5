@@ -1,9 +1,56 @@
 {
-  "schema_version": "1.0",
-  "feed_version": 1,
-  "updated_at": "2026-12-23T09:40:00Z",
-  "publisher": "BeijingAI-V5-LiveSync",
+  "feed_version": 2,
+  "updated_at": "2026-12-24 12:40:00 UTC",
   "approved_enterprises": [],
-  "approved_announcements": [],
-  "audit_trail": []
+  "approved_announcements": [
+    {
+      "item_id": "ANN-CAC-2026",
+      "category": "AI服务备案",
+      "published_date": "2026-10-31",
+      "title": "国家网信办发布北京属地生成式人工智能服务已备案及登记信息（累计 572 条）",
+      "source_url": "https://www.cac.gov.cn/2024-04/02/c_1713729983803145.htm"
+    },
+    {
+      "item_id": "ANN-JXJ-01",
+      "category": "资质公告",
+      "published_date": "2026-03-31",
+      "title": "北京市经信局：2026 年第一批（本批公告 2587 条）",
+      "source_url": "https://jxj.beijing.gov.cn/jxsj/ztsjk/202603/t20260331_4570728.html"
+    },
+    {
+      "item_id": "ANN-JXJ-02",
+      "category": "资质公告",
+      "published_date": "2026-12-11",
+      "title": "北京市经信局：2026 年第二批（本批公告 300 条）",
+      "source_url": "https://jxj.beijing.gov.cn/jxdt/tzgg/202612/t20261211_4983521.html"
+    },
+    {
+      "item_id": "ANN-JXJ-03",
+      "category": "资质公告",
+      "published_date": "2025-12-24",
+      "title": "北京市经信局：2025 年第三季度（本批公告 762 条）",
+      "source_url": "https://jxj.beijing.gov.cn/jxdt/tzgg/202512/t20251224_4360756.html"
+    },
+    {
+      "item_id": "ANN-JXJ-04",
+      "category": "资质公告",
+      "published_date": "2025-10-16",
+      "title": "北京市经信局：2025 年第二季度（本批公告 597 条）",
+      "source_url": "https://jxj.beijing.gov.cn/jxdt/tzgg/202510/t20251016_4226532.html"
+    },
+    {
+      "item_id": "ANN-JXJ-05",
+      "category": "资质公告",
+      "published_date": "2025-05-22",
+      "title": "北京市经信局：2025 年第一季度（本批公告 298 条）",
+      "source_url": "https://jxj.beijing.gov.cn/jxdt/tzgg/202505/t20250522_4095874.html"
+    },
+    {
+      "item_id": "ANN-JXJ-06",
+      "category": "资质公告",
+      "published_date": "2025-01-26",
+      "title": "北京市经信局：2024 年第四季度（本批公告 691 条）",
+      "source_url": "https://jxj.beijing.gov.cn/jxdt/tzgg/202501/t20250126_4000118.html"
+    }
+  ]
 }

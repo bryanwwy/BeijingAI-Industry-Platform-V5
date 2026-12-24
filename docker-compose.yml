@@ -1,0 +1,16 @@
+services:
+  beijing-ai-platform:
+    build: .
+    container_name: beijing-ai-industry-platform
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    environment:
+      - STRICT_AUTH=1
+      - PROD_AUTH_SECRET=${PROD_AUTH_SECRET:-change-this-32-char-random-secret-in-production}
+      - PROD_DEFAULT_PASSWORD=${PROD_DEFAULT_PASSWORD:-BeijingAI@2026}
+      - QCC_API_KEY=${QCC_API_KEY:-}
+      - TYC_API_KEY=${TYC_API_KEY:-}
+    volumes:
+      - ./data:/app/data
+      - ./outputs:/app/outputs

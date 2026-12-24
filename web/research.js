@@ -328,7 +328,7 @@ function executeBatchUpsert(records){
   return {ins,upd,low,rejected,skippedEdges:skipped.length};
 }
 function renderActive(){
-  if(current==="tab-macro"){renderThreeDistributions();renderSankey();if(typeof renderCrossMatrixExtra==="function")renderCrossMatrixExtra();else renderLQAndHHI();if(typeof renderTimeTrendsAndParks==="function")renderTimeTrendsAndParks()}
+  if(current==="tab-macro"){renderThreeDistributions();renderSankey();if(typeof renderBeijingGISMap==="function")renderBeijingGISMap();if(typeof renderCrossMatrixExtra==="function")renderCrossMatrixExtra();else renderLQAndHHI();if(typeof renderTimeTrendsAndParks==="function")renderTimeTrendsAndParks()}
   if(current==="tab-pk"){initPKSelectors();renderPKArena();if(typeof renderFourLeaderboards==="function"&&pkSubView==="boards")renderFourLeaderboards()}
   if(current==="tab-weak"){renderWeakLinks();if(typeof renderWeakActionList==="function")renderWeakActionList()}
   if(current==="tab-sandbox"){renderSandbox();if(typeof renderPolicyMatchView==="function"&&sandboxSubView==="match")renderPolicyMatchView()}
@@ -664,11 +664,13 @@ function renderSyncAnnouncements(){
     +list.slice(0,8).map(a=>`<div style="padding:4px 6px;border-bottom:1px solid #e2e8f0"><span class="tag-chip" style="background:#dbeafe;color:#1e3a8a">${escapeText(a.category||"公告")}</span> <b>${escapeText(a.published_date||"")}</b> ${escapeText(a.title||"")} ${a.source_url?`<a href="${escapeText(a.source_url)}" target="_blank" rel="noopener noreferrer">原文 ↗</a>`:""}</div>`).join("");
 }
 function collabHeaders(){
-  return {
+  const h={
     "Content-Type":"application/json",
     "X-Role":$("collab-role")?.value||"admin",
     "X-User":encodeURIComponent($("collab-user")?.value?.trim()||"规划所研究员")
   };
+  if(typeof prodAuth!=="undefined"&&prodAuth.token)h["Authorization"]="Bearer "+prodAuth.token;
+  return h;
 }
 async function pushSharedAnnotation(cc,payload){
   const base=detectSyncBase();

@@ -1449,7 +1449,10 @@ function openEnterpriseDrawer(cc) {
         <h2 style="font-size:17.5px;color:var(--navy);">${e.enterprise_name} <span class="badge b-navy">${e.highest_tier}</span></h2>
         <div style="font-size:11.5px;color:var(--subtle);margin-top:2px;">统一社会信用代码：<b style="font-family:monospace;color:var(--text);">${e.credit_code}</b> ｜ ${e.chain_layer} · ${e.segment_name}</div>
       </div>
-      <button class="btn btn-sm btn-outline" onclick="closeDrawer()">✕ 关闭</button>
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        ${canEdit ? `<button class="btn btn-sm btn-outline" onclick="openTicketsModal({cc:'${e.credit_code}',name:'${escapeText(e.enterprise_name)}',district:'${escapeText(e.district)}'})">📝 发起走访工单</button>` : ""}
+        <button class="btn btn-sm btn-outline" onclick="closeDrawer()">✕ 关闭</button>
+      </div>
     </div>
 
     <div class="info-kv">
