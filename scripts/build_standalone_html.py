@@ -95,7 +95,7 @@ def snapshot(db=DEFAULT_DB_PATH):
 def build(out=OUT, db=DEFAULT_DB_PATH):
     template = (ROOT / "web/template.html").read_text(encoding="utf8")
     js = "\n".join(
-        (ROOT / "web" / name).read_text(encoding="utf8") for name in ("platform.js", "research.js", "public_study.js", "word.js", "governance_plus.js", "production_core.js")
+        (ROOT / "web" / name).read_text(encoding="utf8") for name in ("platform.js", "research.js", "public_study.js", "word.js", "governance_plus.js", "production_core.js", "map_and_ai.js")
     )
     from services.source_notes import source_notes
     data = snapshot(db)

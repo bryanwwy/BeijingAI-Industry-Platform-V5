@@ -291,10 +291,10 @@ input[type="range"] { accent-color: var(--navy); cursor: pointer; }
   <button class="btn btn-sm btn-primary" onclick="runSmartQA()">立即查询</button>
   <button class="btn btn-sm btn-outline" onclick="runSmartQA('海淀区大模型企业有哪些')">海淀大模型</button>
   <button class="btn btn-sm btn-outline" onclick="runSmartQA('对比海淀和朝阳')">海淀vs朝阳</button>
-  <button class="btn btn-sm btn-outline" onclick="runSmartQA('寒武纪的上下游')">寒武纪上下游</button>
+  <button class="btn btn-sm btn-outline" onclick="runSmartQA('寒武纪断供会影响哪些企业')">寒武纪断供推演</button>
   <button class="btn btn-sm btn-outline" onclick="runSmartQA('最薄弱的产业链环节')">最薄弱环节</button>
   <button class="btn btn-sm btn-outline" onclick="runSmartQA('专利前5名')">专利Top5</button>
-  <button class="btn btn-sm btn-outline" onclick="runSmartQA('哪些企业符合算力券政策')">算力券匹配</button>
+  <button class="btn btn-sm btn-accent" onclick="openAIStudio()">🤖 AI 定制报告 / PPT</button>
 </div>
 <div id="smart-qa-output" class="qa-ans" hidden></div>
 <div id="store-info" role="status"></div>
@@ -417,11 +417,13 @@ input[type="range"] { accent-color: var(--navy); cursor: pointer; }
 <button class="btn btn-outline" onclick="clearPublic()">清空条件</button></div>
 <p>产品与服务按来源披露记录。专利申请只说明研发方向，业务关联仅支持企业层面判断。</p><div id="study-kpi"></div>
 <div class="study-switch"><button id="study-overview" aria-pressed="true" onclick="showStudy('overview')">分布概览</button>
+<button id="study-map" aria-pressed="false" onclick="showStudy('map')">🗺️ 企业地理分布地图</button>
 <button id="study-spatial" aria-pressed="false" onclick="showStudy('spatial')">样本集聚</button>
 <button id="study-pairs" aria-pressed="false" onclick="showStudy('pairs')">公开合作</button>
 <button id="study-sixdim" aria-pressed="false" onclick="showStudy('sixdim')">六维实证</button>
 <button id="study-recs" aria-pressed="false" onclick="showStudy('recs')">调研线索动态推荐</button></div>
 <section id="view-overview"><div id="pub-bars" class="row-3"></div></section>
+<section id="view-map" hidden><div id="public-gis-studio"></div></section>
 <section id="view-spatial" hidden>
 <details style="margin:0 0 10px;padding:9px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;color:#334155;line-height:1.6">
   <summary style="cursor:pointer;font-weight:700;color:#0f2942;font-size:13px">📖 查看指标说明：什么是区位商 (LQ) 与集中度 (HHI)？</summary>
@@ -521,29 +523,24 @@ input[type="range"] { accent-color: var(--navy); cursor: pointer; }
       </div>
     </div>
 
-    <div class="row-2" style="grid-template-columns: 1fr 1.35fr; margin-bottom:12px;">
-      <div class="panel" style="margin-bottom:0;">
-        <div class="panel-hdr">
-          <div>
-            <div class="panel-title">🗺️ 北京市 16 区及经开区 AI 企业空间热力地图</div>
-            <div class="panel-sub">鼠标悬停查看各区企业数与主导赛道，点击任意行政区直达企业名单</div>
-          </div>
-          <select id="gis-source-sel" onchange="renderBeijingGISMap()">
-            <option value="public">口径：224 家公开核验企业</option>
-            <option value="scoped">口径：当前深度分析筛选范围</option>
-          </select>
+    <div class="panel">
+      <div class="panel-hdr">
+        <div>
+          <div class="panel-title">🗺️ 北京市企业空间分布 GIS 地图（每家企业点位可视化 · 支持园区定位与上下游连线）</div>
+          <div class="panel-sub">支持在「核心科创带高清视图」与「全境 16 区」间切换、缩放、按产业链层/梯队着色，点击任意企业点位即刻查看定位情报与 360° 画像</div>
         </div>
-        <div id="beijing-gis-map"></div>
       </div>
-      <div class="panel" style="margin-bottom:0;">
-        <div class="panel-hdr">
-          <div>
-            <div class="panel-title">4. “北京市12区 — 产业链三大层 — 六类主体身份”三维结构流向图 (Sankey)</div>
-            <div class="panel-sub">随顶栏【全主体 / 纯优质中小企业】双口径开关动态实时重算</div>
-          </div>
+      <div id="beijing-gis-map"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hdr">
+        <div>
+          <div class="panel-title">4. “北京市12区 — 产业链三大层 — 六类主体身份”三维结构流向图 (Sankey)</div>
+          <div class="panel-sub">随顶栏【全主体 / 纯优质中小企业】双口径开关动态实时重算</div>
         </div>
-        <div id="sankey-box" style="width:100%;overflow-x:auto;"></div>
       </div>
+      <div id="sankey-box" style="width:100%;overflow-x:auto;"></div>
     </div>
 
     <details style="margin:0 0 10px;padding:9px 13px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;color:#334155;line-height:1.6">
@@ -1177,6 +1174,41 @@ input[type="range"] { accent-color: var(--navy); cursor: pointer; }
       </div>
     </div>
     <div id="tickets-list-box"></div>
+  </div>
+</div>
+
+<!-- AI Custom Report & PPT Outline Studio Modal -->
+<div id="ai-studio-modal" class="modal-backdrop" onclick="if(event.target===this)closeAIStudio()">
+  <div class="modal-card wide">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">🤖 AI 专题报告与汇报 PPT 生成引擎</div>
+        <div class="panel-sub">基于全库实时核验数据一键生成不同汇报口径的 Word 专报与 8 页 PPT 大纲，支持接入外部/所内大模型 API 润色</div>
+      </div>
+      <button class="btn btn-sm btn-outline" onclick="closeAIStudio()">✕ 关闭</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1.6fr 0.8fr 1fr 0.9fr;gap:8px;margin-bottom:10px">
+      <div class="ctrl-item"><label>专题报告标题</label><input id="ai-rpt-topic" type="text" placeholder="如：海淀区基座大模型专题调研专报" oninput="generateCustomReportPreview()"></div>
+      <div class="ctrl-item"><label>限定行政区</label><select id="ai-rpt-dist" onchange="generateCustomReportPreview()"><option value="">全市范围</option></select></div>
+      <div class="ctrl-item"><label>限定产业链环节</label><select id="ai-rpt-seg" onchange="generateCustomReportPreview()"><option value="">全产业链 12 环节</option></select></div>
+      <div class="ctrl-item"><label>受众与文风口径</label><select id="ai-rpt-style" onchange="generateCustomReportPreview()"><option value="leader">领导汇报精炼版</option><option value="research">专题深度调研版</option><option value="invest">精准招商补链版</option></select></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <button class="btn btn-primary" onclick="exportCustomReportDocx()">📄 导出定制 Word 专报 (.docx)</button>
+      <button class="btn btn-accent" onclick="copyPPTOutline()">📑 复制 8 页汇报 PPT 大纲</button>
+      <button class="btn btn-outline" onclick="generateCustomReportPreview(true)">✨ 调用在线大模型润色执行摘要</button>
+    </div>
+    <div id="ai-rpt-preview" style="max-height:420px;overflow-y:auto;margin-bottom:10px"></div>
+    <details style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:7px;padding:8px 11px;font-size:12px">
+      <summary style="cursor:pointer;font-weight:700;color:#0F2942">⚙️ 在线大模型 API 增强配置（可选 · 兼容 DeepSeek / 通义千问 / OpenAI / 所内 vLLM）</summary>
+      <div style="display:grid;grid-template-columns:1.4fr 1.2fr 0.8fr auto;gap:6px;margin-top:8px;align-items:center">
+        <input id="ai-llm-url" type="text" placeholder="API Base URL（如 https://api.deepseek.com/v1）">
+        <input id="ai-llm-key" type="password" placeholder="API Key（仅保存在本地浏览器）">
+        <input id="ai-llm-model" type="text" placeholder="模型名如 deepseek-chat" value="deepseek-chat">
+        <button class="btn btn-sm btn-primary" onclick="saveLLMConfig()">保存配置</button>
+      </div>
+      <label style="display:inline-flex;align-items:center;gap:5px;margin-top:6px;color:#475569"><input id="ai-llm-enable" type="checkbox"> 默认启用大模型润色（仅发送检索命中的脱敏统计摘要，不上传原始底库）</label>
+    </details>
   </div>
 </div>
 

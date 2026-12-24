@@ -2,7 +2,7 @@
 
 本工程面向中国信通院规划所内部研究人员，围绕“北京市人工智能产业链”构建可溯源的优质中小企业六维数据库与交互式强链补链研究平台（Python 工作台 + 零依赖离线单页双态交付）。
 
-当前为**第五轮终评通过 + 省市级全链路扩展版**（主库数据版本 `f7f673de79a38699`，离线单页 SHA-256 `9370c8e5d5df3e8dbb5b313204625216cee0cfc82548eff0244d107da8abcf17`）。全部五轮记录与历史失败对照见 `../ledger.jsonl`、`../PROGRESS.md` 与 `../logs/R5/gemini-224-review.md`；省市级 M1–M5 五大环节 × 每环节 3 轮 Actor-Critic 对抗优化账本见 `../logs/R6_SCALE/actor_critic_ledger.jsonl`。
+当前为**第五轮终评通过 + 省市级全链路扩展版**（主库数据版本 `f7f673de79a38699`，离线单页 SHA-256 `bfcc620ce2164c83a6a004f62060d3e7811e4942f7fcda716a39b03a1c95c06e`）。全部五轮记录与历史失败对照见 `../ledger.jsonl`、`../PROGRESS.md` 与 `../logs/R5/gemini-224-review.md`；省市级 M1–M5 五大环节 × 每环节 3 轮 Actor-Critic 对抗优化账本见 `../logs/R6_SCALE/actor_critic_ledger.jsonl`。
 
 ## 核心数据规模与严格隔离边界
 

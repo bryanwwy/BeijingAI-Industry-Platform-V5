@@ -50,11 +50,12 @@ function studyPick(d,s){
   renderPublic();$("pub-list").scrollIntoView?.({block:"start"});
 }
 function showStudy(view){
-  for(const name of ["overview","spatial","pairs","sixdim","recs"]){
+  for(const name of ["overview","map","spatial","pairs","sixdim","recs"]){
     if($("study-"+name))$("study-"+name).setAttribute?.("aria-pressed",String(view===name));
     if($("view-"+name))$("view-"+name).hidden=view!==name;
   }
   if(view==="recs")renderRecs();
+  if(view==="map"&&typeof renderEnterpriseGISStudio==="function")renderEnterpriseGISStudio("public-gis-studio",false);
 }
 function studyTable([head,...rows],actions=[]){
   return '<div class="table-wrap"><table class="data-tbl"><thead><tr>'+head.map(v=>"<th>"+escapeText(v)+"</th>").join("")+

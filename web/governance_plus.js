@@ -781,8 +781,8 @@ function openCockpitOverlay() {
       <div class="kpi-card" style="border-left-color:#DC2626"><div class="kpi-lbl">头号优先补链环节</div><div class="kpi-val" style="font-size:15px;color:#B91C1C">${escapeText(topWeak[0]?.name||"-")}</div><div class="kpi-sub">薄弱分 ${topWeak[0]?.vuln||"-"} · 稳健率 ${topWeak[0]?.top3Prob||"-"}%</div></div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:12px">
-      <div class="panel" style="margin-bottom:0"><div class="panel-title" style="margin-bottom:8px">🗺️ 北京市 16 区 AI 企业空间热力图</div>
-        ${typeof buildBeijingMapSVG === "function" ? buildBeijingMapSVG(pub, {clickFn: "closeCockpitOverlay();drillMapPublicFromDemo"}) : ""}
+      <div class="panel" style="margin-bottom:0"><div class="panel-title" style="margin-bottom:8px">🗺️ 北京市 16 区 AI 企业点位空间图</div>
+        <div id="cockpit-gis-map"></div>
       </div>
       <div class="panel" style="margin-bottom:0"><div class="panel-title" style="margin-bottom:8px">🧩 产业链核心细分环节分布 Top 6</div>
         ${segCounts.map(([s,n])=>`<div style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;font-size:12px"><span>${escapeText(s)}</span><b>${n} 家</b></div><div style="background:#E2E8F0;height:8px;border-radius:4px"><div style="height:100%;width:${(n/maxS*100).toFixed(1)}%;background:#0D9488;border-radius:4px"></div></div></div>`).join("")}
@@ -805,6 +805,7 @@ function openCockpitOverlay() {
     </div>
   `;
   ov.classList.add("open");
+  if (typeof renderEnterpriseGISStudio === "function") renderEnterpriseGISStudio("cockpit-gis-map", true);
 }
 function closeCockpitOverlay() {
   document.getElementById("cockpit-overlay")?.classList.remove("open");
